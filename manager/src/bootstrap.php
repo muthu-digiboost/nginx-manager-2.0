@@ -43,6 +43,12 @@ try {
     \NginxManager\Support\EnvFile::ensure(Paths::in('.env'), Paths::in('.env.example'));
     Env::load(Paths::in('.env'));
 
+    // .env keeps only PROJECTS_DIR: additional project folders are managed on the Settings
+    // page (data/settings.json). Older PROJECTS_DIR_<X> entries move there once.
+    if (preg_grep('/^PROJECTS_DIR_[A-Z0-9]+$/', array_keys(Env::all()))) {
+        \NginxManager\Support\ProjectFolders::migrateFromEnv(\NginxManager\Support\Settings::load(), Paths::in('.env'));
+    }
+
     // Show dates in the PC's time zone (PHP on Windows defaults to UTC). Detected once from
     // Windows and remembered in .env; changeable on the Settings page.
     $tz = \NginxManager\Support\Timezone::configured();

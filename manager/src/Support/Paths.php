@@ -59,8 +59,17 @@ final class Paths
     public static function projectRoots(): array
     {
         $roots = [];
+        $main = trim((string) Env::get('PROJECTS_DIR', ''));
+        if ($main !== '') {
+            $roots['projects_dir'] = self::normalise($main);
+        }
+        // additional folders: Settings page (data/settings.json) ...
+        foreach (ProjectFolders::all() as $name => $folder) {
+            $roots['projects_dir_' . strtolower($name)] = self::normalise($folder);
+        }
+        // ... and, until they are moved there, old PROJECTS_DIR_<X> entries in .env
         foreach (Env::all() as $key => $value) {
-            if (preg_match('/^PROJECTS_DIR(_[A-Z0-9]+)?$/', $key) && trim($value) !== '') {
+            if (preg_match('/^PROJECTS_DIR_[A-Z0-9]+$/', $key) && trim($value) !== '' && !isset($roots[strtolower($key)])) {
                 $roots[strtolower($key)] = self::normalise(trim($value));
             }
         }

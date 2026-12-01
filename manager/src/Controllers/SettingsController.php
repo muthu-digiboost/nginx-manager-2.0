@@ -96,12 +96,14 @@ final class SettingsController
             $changes['APP_TIMEZONE'] = $tz;
 
             // -- Project folders: the first row is the main folder; the rest are NAME + folder.
+            // Only the main folder lives in .env; the others go to data/settings.json.
             $changes['PROJECTS_DIR'] = $this->folder($request->postString('projects_dir'), 'Main projects folder', true);
             foreach (array_keys(Env::all()) as $key) {
                 if (str_starts_with($key, 'PROJECTS_DIR_')) {
-                    $changes[$key] = null;
+                    $changes[$key] = null;   // left-overs of older versions
                 }
             }
+            $extraFolders = [];
             // Extra folders: existing rows keep their name (sites use $projects_dir_<name>);
             // new rows get one derived from the folder (see autoName()).
             $names = $request->postList('extra_name');
@@ -123,11 +125,13 @@ final class SettingsController
                     $name = self::autoName($folder, $used);
                     $used[] = $name;
                 }
-                $changes['PROJECTS_DIR_' . $name] = $folder;
+                $extraFolders[$name] = $folder;
             }
             foreach ($this->rootUsage() as $var => $count) {
-                $key = strtoupper($var);
-                if ($count > 0 && array_key_exists($key, $changes) && ($changes[$key] === null || $changes[$key] === '')) {
+                $gone = $var === 'projects_dir'
+                    ? $changes['PROJECTS_DIR'] === ''
+                    : !isset($extraFolders[strtoupper(substr($var, strlen('projects_dir_')))]);
+                if ($count > 0 && $gone) {
                     throw new InvalidArgumentException("$count site(s) still use the folder \$$var - move them to another folder first.");
                 }
             }
@@ -156,6 +160,7 @@ final class SettingsController
             $changes['OPENSSL_BIN'] = $openssl;
 
             EnvFile::set(Paths::in('.env'), $changes);
+            \NginxManager\Support\ProjectFolders::save($this->app->settings(), $extraFolders);
         } catch (InvalidArgumentException $e) {
             Flash::add('error', $e->getMessage());
             return Response::redirect('/settings');
