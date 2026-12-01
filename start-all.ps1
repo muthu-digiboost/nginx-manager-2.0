@@ -86,6 +86,13 @@ try {
     $settings = Get-ManagerSettings
     $versions = @($settings.php.versions)
     if ($versions.Count -eq 0) { Write-Step 'No PHP versions configured yet - install one from the PHP Versions page.' 'warn' }
+    # php72, php85, ... for the terminal (Settings > Terminal commands; off while CLI_BIN_DIR is empty)
+    try {
+        $cli = Update-CliCommands
+        if ($cli) { Write-Step (Format-CliCommandsResult $cli) 'ok' }
+    } catch {
+        Write-Step ('Terminal commands not written: ' + $_.Exception.Message) 'warn'
+    }
 
     # -- 4. Folders ------------------------------------------------------------
     foreach ($d in 'logs', 'temp', 'data\jobs', 'data\cache', 'backups', 'conf\generated', 'conf\manager') {

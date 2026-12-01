@@ -293,6 +293,16 @@ final class CertificateService
             : $this->shell->run(['security', 'add-trusted-cert', '-r', 'trustRoot', '-k', self::loginKeychain(), $cert], null, 120);
         if ($r->ok() || stripos($r->output, 'already in store') !== false) {
             $this->trustCache = [];
+            // Windows: check the store itself - certutil's success alone was once not enough
+            // (the certificate was missing afterwards while "Trusted by Windows" was reported).
+            if (Platform::isWindows()) {
+                $x = @openssl_x509_parse((string) @file_get_contents($cert)) ?: [];
+                $serial = (string) ($x['serialNumberHex'] ?? '');
+                if ($serial !== '' && !$this->isTrusted($serial, $cert)) {
+                    $this->trustCache = [];
+                    return ['warn', 'certutil reported success, but the certificate is not in the trusted certificates of Windows. Click Trust again (the server must run as Administrator).'];
+                }
+            }
             return ['success', 'Trusted by ' . Platform::label() . ' - browsers accept it after a restart.'];
         }
         return ['warn', Platform::isWindows()

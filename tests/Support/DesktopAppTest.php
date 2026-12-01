@@ -82,3 +82,23 @@ test('the sidebar badge shows the installed version, "2.0" without one', functio
     $html = \NginxManager\Support\View::render('partials/sidebar', ['updateCount' => 0], null);
     assertTrue(str_contains($html, '<span class="brand-version">2.0.12</span>'));
 });
+
+test('Settings shows the terminal command names (php72, php8510) and works without PHP versions', function () {
+    $html = \NginxManager\Support\View::render('settings/index', [
+        'title' => 'Settings', 'folders' => [], 'usage' => [], 'extraPath' => [], 'openssl' => '',
+        'opensslFound' => null, 'ts' => 'ts', 'timezone' => 'UTC', 'zones' => ['UTC'],
+        'system' => ['Install folder' => 'x'], 'desktopApp' => null,
+        'cliBinDir' => 'E:/servers/bin', 'cliNames' => ['php72', 'php8510'],
+    ], null);
+    if (\NginxManager\Support\Platform::isWindows()) {
+        assertTrue(str_contains($html, 'value="E:/servers/bin"'));
+        assertTrue(str_contains($html, '<code>php72</code> <code>php8510</code>'));
+        assertTrue(str_contains($html, 'php8510 -v'));
+    }
+    $empty = \NginxManager\Support\View::render('settings/index', [
+        'title' => 'Settings', 'folders' => [], 'usage' => [], 'extraPath' => [], 'openssl' => '',
+        'opensslFound' => null, 'ts' => 'ts', 'timezone' => 'UTC', 'zones' => ['UTC'],
+        'system' => ['Install folder' => 'x'], 'desktopApp' => null, 'cliBinDir' => '', 'cliNames' => [],
+    ], null);
+    assertTrue(str_contains($empty, 'Settings'));
+});

@@ -34,6 +34,8 @@ class CertShell extends Shell
     /** @var list<list<string>> */
     public array $calls = [];
     public bool $trusted = false;
+    /** certutil -addstore says "added" but the store does not have it afterwards */
+    public bool $addIsLost = false;
 
     public function run(array $argv, ?string $cwd = null, int $timeout = 60): ShellResult
     {
@@ -49,6 +51,9 @@ class CertShell extends Shell
         if ($argv[0] === 'certutil') {
             if ($argv[1] === '-store') {
                 return new ShellResult($this->trusted ? 0 : 1, '');
+            }
+            if ($argv[1] === '-addstore' && !$this->addIsLost) {
+                $this->trusted = true;
             }
             return new ShellResult(0, $argv[1] === '-addstore' ? 'Certificate "x" added to store.' : 'Deleting Certificate 0');
         }
@@ -82,6 +87,18 @@ test('generate writes key + certificate under ssl/<domain> and trusts it when as
     assertTrue(in_array('certutil -addstore', $cmds, true));
     assertSame('success', end($log)[0]);
     assertTrue(!glob("$base/temp/*.cnf"), 'temporary OpenSSL config removed');
+});
+
+test('"Trusted by Windows" only when the certificate really is in the store afterwards', function () {
+    [, $shell, $svc] = certService();
+    $svc->generate('demo.example.test', [], false);
+    $shell->addIsLost = true;                       // certutil reports success, the store has nothing
+    [$level, $msg] = $svc->trustFolder('demo.example.test');
+    assertSame('warn', $level);
+    assertTrue(str_contains($msg, 'not in the trusted certificates'), $msg);
+    $shell->addIsLost = false;
+    [$level] = $svc->trustFolder('demo.example.test');
+    assertSame('success', $level);
 });
 
 test('regenerating untrusts the old certificate once the new one exists', function () {

@@ -237,6 +237,14 @@ try {
         }
     }
 
+    # the new version's terminal command (php<digits>) - Settings > Terminal commands
+    try {
+        $cli = Update-CliCommands
+        if ($cli) { Write-Out (Format-CliCommandsResult $cli) 'ok' }
+    } catch {
+        Write-Out ('Terminal commands not written: ' + $_.Exception.Message) 'warn'
+    }
+
     if ($JobId) { Set-JobState $JobId 'done' "PHP $Version $(if ($Mode -eq 'install') { 'installed' } else { 'updated' })" }
     exit 0
 }

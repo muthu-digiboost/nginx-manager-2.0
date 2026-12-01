@@ -132,6 +132,18 @@ $exists = static fn(string $p): bool => $p !== '' && is_dir($p);
                         <p class="description">DLL folders some extensions need, e.g. the Oracle Instant Client for oci8.</p>
                     </td>
                 </tr>
+                <tr>
+                    <th><label for="cli_bin_dir">Terminal commands</label></th>
+                    <td>
+                        <input type="text" id="cli_bin_dir" name="cli_bin_dir" value="<?= e($cliBinDir ?? '') ?>" placeholder="Folder on your PATH, e.g. E:/servers/bin - empty = off" style="max-width: 620px">
+                        <p class="description">
+                            One command per installed PHP for cmd, PowerShell and Git Bash:
+                            <?php if (!empty($cliNames)): ?><?= implode(' ', array_map(static fn($n) => '<code>' . e($n) . '</code>', $cliNames)) ?><?php else: ?>none yet<?php endif; ?>
+                            (e.g. <code><?= e(!empty($cliNames) ? end($cliNames) : 'php85') ?> -v</code>).
+                            Written again on every start and after a PHP install; files of your own with the same name are never overwritten.
+                        </p>
+                    </td>
+                </tr>
             </table>
             <?php endif; ?>
         </section>

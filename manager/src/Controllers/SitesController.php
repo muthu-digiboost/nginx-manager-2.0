@@ -216,7 +216,25 @@ final class SitesController
             Flash::add('success', 'Site settings saved (the nginx config did not need to change).');
             return Response::redirect($back);
         }
+        // new names (e.g. x.wip.example.net) point to this PC too, like the main domain
+        $this->hostsAdd(self::hostsToAdd($site->parsed->serverNames, $names, $this->app->hosts()->has($site->domain())));
         return $this->safeSave($site->id, $content, $back, 'Site settings saved.', $php);
+    }
+
+    /**
+     * Domains added to an existing site that need a hosts file entry: only when the site's main
+     * domain is in the hosts file (the user chose "Add to the hosts file"); never wildcards.
+     *
+     * @param list<string> $old
+     * @param list<string> $new
+     * @return list<string>
+     */
+    public static function hostsToAdd(array $old, array $new, bool $mainInHosts): array
+    {
+        if (!$mainInHosts) {
+            return [];
+        }
+        return array_values(array_filter(array_diff($new, $old), static fn(string $n) => !str_contains($n, '*')));
     }
 
     /**

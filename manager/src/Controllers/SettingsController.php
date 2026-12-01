@@ -64,6 +64,9 @@ final class SettingsController
             'usage'     => $this->rootUsage(),
             'extraPath' => array_values(array_filter(explode(';', (string) Env::get('PHP_EXTRA_PATH', '')))),
             'openssl'   => (string) Env::get('OPENSSL_BIN', ''),
+            'cliBinDir' => (string) Env::get('CLI_BIN_DIR', ''),
+            // the command names they get: 7.2 -> php72, 8.5.10 -> php8510
+            'cliNames'  => array_map(static fn($v) => 'php' . str_replace('.', '', (string) $v['id']), $this->app->phpVersions()->installed()),
             'opensslFound' => $this->detectOpenSsl(),
             'ts'        => Env::get('PHP_THREAD_SAFETY', 'ts') === 'nts' ? 'nts' : 'ts',
             'timezone'  => Timezone::configured(),
@@ -137,6 +140,12 @@ final class SettingsController
                 }
                 $changes['PHP_EXTRA_PATH'] = implode(';', array_map(static fn($p) => rtrim(str_replace('\\', '/', $p), '/'), $extra));
                 $changes['PHP_THREAD_SAFETY'] = $request->postString('php_ts') === 'nts' ? 'nts' : 'ts';
+                // terminal commands php72, php85, ... (empty = off)
+                $cli = rtrim(str_replace('\\', '/', trim($request->postString('cli_bin_dir'))), '/');
+                if ($cli !== '' && !Validator::absolutePath($cli)) {
+                    throw new InvalidArgumentException('Terminal commands: enter the full path of a folder (e.g. E:/servers/bin), or leave it empty.');
+                }
+                $changes['CLI_BIN_DIR'] = $cli;
             }
 
             // -- Certificates
@@ -157,6 +166,11 @@ final class SettingsController
         $r = $this->app->nginx()->reload();
         $r->ok() ? Flash::add('success', 'Settings saved.')
                  : Flash::add('warn', 'Settings saved, but nginx was not reloaded:', $r->output);
+        if (\NginxManager\Support\Platform::isWindows() && (string) Env::get('CLI_BIN_DIR', '') !== '') {
+            $c = $this->app->shell()->run(['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+                '-File', Paths::in('scripts', 'write-cli-commands.ps1')], Paths::base(), 60);
+            Flash::add($c->ok() ? 'info' : 'warn', trim($c->output));
+        }
         return Response::redirect('/settings');
     }
 
