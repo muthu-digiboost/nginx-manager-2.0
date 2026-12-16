@@ -83,6 +83,8 @@ hand-editing nginx or php.ini files. Works with Laravel, Symfony, CodeIgniter an
   logs; automatic backups with one-click restore; enable / disable / delete.
   Every change is checked with `nginx -t` and **rolled back automatically** if nginx
   rejects it, so a mistake can never take the other sites down.
+  **Star one site as the default** - it answers when the machine is reached by its IP
+  address (e.g. from a phone on the same Wi-Fi) or by any unclaimed host name.
 - **Groups** - organise sites per client, product or team (name + colour).
 - **SSL Certificates** - create self-signed certificates (domain, `*.domain`,
   `localhost` + extras), trust them on the computer (Windows trust store / macOS keychain)
@@ -99,7 +101,9 @@ hand-editing nginx or php.ini files. Works with Laravel, Symfony, CodeIgniter an
   extensions (redis, xdebug, apcu, imagick, ...) in one click (Windows: PECL builds;
   macOS: Homebrew).
 - **Settings** - project folders, extra PATH folders for PHP, OpenSSL location,
-  time zone - all from the browser.
+  time zone - all from the browser. **Backup & transfer**: export the whole setup
+  (sites, groups, PHP versions, folders, certificates) to one file and import it on
+  another computer (tested with `nginx -t` before it is kept).
 - **Background jobs** - long tasks (installs, updates, restarts) run detached with a
   live log; the page reconnects even when the manager's own PHP restarts.
 - **Desktop app** - optional Windows / macOS app with its own window and a tray icon; the
@@ -327,13 +331,18 @@ merge from another branch:
 | Page | What you do there |
 |---|---|
 | **Dashboard** | See status at a glance; start/stop the PHP versions you starred (★ on PHP Versions). |
-| **Sites** | Add, find, filter, enable/disable sites. Click a site for its details page. |
+| **Sites** | Add, find, filter, enable/disable sites, star one as the default. Click a site for its details page. |
 | **Site details** | *Overview*: domains, project folder, PHP, group, HTTPS. *Config*: raw nginx config (tested before saving). *Logs*: last error/access lines. *Backups*: restore any previous version. |
 | **Groups** | Create groups, choose which sites belong to each. |
 | **SSL Certificates** | Create / renew / trust / delete certificates; switch a site to HTTPS. |
 | **PHP Versions** | Updates, installed versions (start/stop/restart, Auto-start, ★ Dashboard), Manager PHP, Add PHP Version. |
 | **PHP Extensions** | Pick a PHP version, tick extensions, Save; install new ones from PECL. |
-| **Settings** | Project folders, PHP PATH folders, default PHP build (TS/NTS), OpenSSL, time zone. |
+| **Settings** | Project folders, PHP PATH folders, default PHP build (TS/NTS), OpenSSL, time zone, and *Backup & transfer* (export / import the whole setup). |
+
+**Default site (★)** - star one site on the **Sites** page to make it nginx's default server:
+it answers any request that reaches the machine by a name no site claims - most usefully the
+computer's own IP address, so opening `http://192.168.x.x` from a phone or another PC on the
+same Wi-Fi lands on that site. Click the star again to clear it. Only one site can be the default.
 
 **Auto-start** - only versions switched on (plus the PHP the manager itself runs on) start
 with the server. Others stay stopped until you click *Start*, so only what you need uses memory.
@@ -511,11 +520,21 @@ On macOS, installs, updates, restarts and the manager PHP switch run as
 
 ## Moving to another machine
 
-Copy (or clone) the folder, add `nginx.exe` and the PHP builds (macOS: `brew install` them),
-run `start-all.ps1` (macOS: `./start-all.sh`), then set the project folders on **Settings**.
-Settings and sites can move between Windows and macOS, but project folders and PHP
-versions must be set again for the new machine. To take your sites along, also copy `conf\sites\`,
-`ssl\` and `data\`.
+The easiest way is **Settings → Backup & transfer**: *Export everything* downloads one
+`.json` file with every site, group, PHP version, project folder and certificate. On the other
+machine, install the server and use *Import & replace* to load it - nginx is tested before the
+import is kept, so a bad file changes nothing. Afterwards install the PHP versions on
+**PHP Versions** and make sure the project folders exist (their paths may differ per machine).
+The backup contains your certificate private keys, so keep the file safe.
+
+> The export file does **not** include the PHP binaries or your project files themselves -
+> only the configuration. Install the PHP versions and copy your projects separately.
+
+To move things by hand instead, copy (or clone) the folder, add `nginx.exe` and the PHP builds
+(macOS: `brew install` them), run `start-all.ps1` (macOS: `./start-all.sh`), then set the project
+folders on **Settings**. Settings and sites can move between Windows and macOS, but project
+folders and PHP versions must be set again for the new machine. To take your sites along, also
+copy `conf\sites\`, `ssl\` and `data\`.
 
 ## Troubleshooting
 

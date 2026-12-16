@@ -99,6 +99,7 @@ $initials = static function (string $name): string {
                         <span class="site-badge" style="--c: <?= e($section['color']) ?>"><?= e(mb_strtoupper(mb_substr($site->domain(), 0, 1))) ?></span>
                         <div class="site-main">
                             <a class="site-domain" href="/sites/<?= $id ?>"><?= e($site->domain()) ?></a>
+                            <?php if ($site->id === ($default ?? '')): ?><span class="tag tag-default" title="Served when the server is reached by its IP address">★ Default</span><?php endif; ?>
                             <?php if (count($p->serverNames) > 1): ?><span class="muted small" title="<?= e(implode(' ', array_slice($p->serverNames, 1))) ?>">+<?= count($p->serverNames) - 1 ?> more</span><?php endif; ?>
                             <div class="site-root mono" title="<?= e($p->root) ?>"><?= e($p->root ?? '—') ?></div>
                         </div>
@@ -117,6 +118,13 @@ $initials = static function (string $name): string {
                             <?php endif; ?>
                         </div>
                         <div class="site-actions">
+                            <form method="post" action="/sites/<?= $id ?>/star">
+                                <?= csrf_field() ?>
+                                <?php $isDef = $site->id === ($default ?? ''); ?>
+                                <button type="submit" class="star-btn <?= $isDef ? 'on' : '' ?>" aria-pressed="<?= $isDef ? 'true' : 'false' ?>" title="<?= $isDef ? 'Default site - click to unset. Served when the server is reached by its IP address.' : 'Make this the default site (served when the server is reached by its IP address, e.g. from another device on the same Wi-Fi)' ?>">
+                                    <svg viewBox="0 0 24 24"><path d="M12 3.3l2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.3l-5.1 2.68.97-5.68L3.75 9.3l5.7-.83z"/></svg>
+                                </button>
+                            </form>
                             <form method="post" action="/sites/<?= $id ?>/toggle">
                                 <?= csrf_field() ?>
                                 <button type="submit" class="switch-btn <?= $site->enabled ? 'on' : '' ?>" title="<?= $site->enabled ? 'Enabled - click to disable' : 'Disabled - click to enable' ?>">

@@ -74,6 +74,40 @@ final class SiteConfigEditor
         return $conf;
     }
 
+    /**
+     * Adds or removes the "default_server" flag on every top-level "listen" line of the file
+     * (the main block and its HTTP->HTTPS redirect), so this site answers requests that reach
+     * the machine by IP address or by a host name no site claims. Only the listen value bytes
+     * change; everything else is kept. Throws when there is no "listen" to flag.
+     */
+    public static function setDefaultServer(string $conf, bool $on): string
+    {
+        $doc = new ConfigDocument($conf);
+        $targets = [];
+        foreach ($doc->servers as $i => $server) {
+            foreach ($doc->statements($i, 'listen') as $s) {
+                $targets[] = $s;
+            }
+        }
+        if (!$targets) {
+            throw new UnsupportedConfigException('This config has no "listen" line, so it cannot be made the default site.');
+        }
+        usort($targets, static fn($a, $b) => $b['valueStart'] <=> $a['valueStart']);   // back to front keeps offsets valid
+        foreach ($targets as $s) {
+            $value = $s['value'];
+            $has = (bool) preg_match('/(^|\s)default_server(\s|$)/', $value);
+            if ($on && !$has) {
+                $new = rtrim($value) . ' default_server';
+            } elseif (!$on && $has) {
+                $new = trim((string) preg_replace('/\s*\bdefault_server\b/', '', $value));
+            } else {
+                continue;
+            }
+            $conf = self::replaceValue($conf, $s, $new);
+        }
+        return $conf;
+    }
+
     // -- individual edits --------------------------------------------------------
 
     private static function setRoot(string $conf, string $root): string

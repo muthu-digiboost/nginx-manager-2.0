@@ -76,12 +76,15 @@ function build_router(App $app): Router
     $r->post('/sites/{id}/raw', [$sites, 'saveRaw']);
     $r->post('/sites/{id}/restore', [$sites, 'restore']);
     $r->post('/sites/{id}/toggle', [$sites, 'toggle']);
+    $r->post('/sites/{id}/star', [$sites, 'star']);
     $r->post('/sites/{id}/delete', [$sites, 'delete']);
 
     // Settings
     $settings = new SettingsController($app);
     $r->get('/settings', [$settings, 'index']);
     $r->post('/settings', [$settings, 'save']);
+    $r->get('/settings/export', [$settings, 'export']);
+    $r->post('/settings/import', [$settings, 'import']);
 
     // PHP extensions
     $ext = new ExtensionsController($app);

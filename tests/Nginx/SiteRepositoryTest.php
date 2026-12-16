@@ -136,3 +136,40 @@ test('backup content can be read back by name, names are validated', function ()
     assertContains('server {', $repo->backupContent('api.example.test', $name));
     assertThrows(RuntimeException::class, fn() => $repo->backupContent('api.example.test', '../../.env'));
 });
+
+test('applyDefaultServer stars a site and clears the previous one', function () {
+    [$base, , $repo] = repoFixture();
+    $spec = new SiteSpec('second.example.test', [], '$projects_dir/s', '8.3', 'php83', 'general', false, null, null);
+    $repo->create($spec);
+
+    assertTrue($repo->applyDefaultServer(null, 'api.example.test')->ok());
+    assertContains('default_server', file_get_contents($base . '/conf/sites/api.example.test.conf'));
+
+    assertTrue($repo->applyDefaultServer('api.example.test', 'second.example.test')->ok());
+    assertNotContains('default_server', file_get_contents($base . '/conf/sites/api.example.test.conf'));
+    assertContains('default_server', file_get_contents($base . '/conf/sites/second.example.test.conf'));
+});
+
+test('applyDefaultServer rolls back every touched file when nginx -t fails', function () {
+    [$base, $nginx, $repo] = repoFixture();
+    $before = file_get_contents($base . '/conf/sites/api.example.test.conf');
+    $nginx->valid = false;
+    assertSame(1, $repo->applyDefaultServer(null, 'api.example.test')->exitCode);
+    assertSame($before, file_get_contents($base . '/conf/sites/api.example.test.conf'));
+});
+
+test('rawFiles and replaceFiles round-trip the whole sites folder', function () {
+    [$base, , $repo] = repoFixture();
+    $repo->setEnabled('api.example.test', false);   // one disabled file
+    $snapshot = $repo->rawFiles();
+    assertSame(['api.example.test.conf.disabled'], array_keys($snapshot));
+
+    $repo->replaceFiles(['new.example.test.conf' => "server { listen 80; server_name new.example.test; root x; }\n"]);
+    assertSame(['new.example.test'], array_map(fn($s) => $s->id, $repo->all()));
+    assertTrue(!is_file($base . '/conf/sites/api.example.test.conf.disabled'));
+
+    $repo->replaceFiles($snapshot);   // restore
+    assertTrue(is_file($base . '/conf/sites/api.example.test.conf.disabled'));
+    assertTrue(!is_file($base . '/conf/sites/new.example.test.conf'));
+    assertTrue(is_file($base . '/conf/sites/_template.conf.example'));   // templates never touched
+});

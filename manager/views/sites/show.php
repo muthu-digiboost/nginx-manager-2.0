@@ -44,11 +44,18 @@ $url = ($p->ssl ? 'https://' : 'http://') . $site->domain();
                 <span class="php-pill <?= $v['running'] ? 'on' : '' ?>"><span class="dot <?= $v['running'] ? 'dot-ok' : 'dot-off' ?>"></span>PHP <?= e($v['id']) ?></span>
             <?php endif; endforeach; ?>
             <?php if ($p->framework): ?><span class="tag"><?= e(ucfirst($p->framework)) ?></span><?php endif; ?>
+            <?php if (!empty($isDefault)): ?><span class="tag tag-default" title="Served when the server is reached by its IP address">★ Default site</span><?php endif; ?>
             <?php if (!$inHosts): ?><span class="tag tag-warn" title="The domain is not in the hosts file">not in hosts file</span><?php endif; ?>
         </div>
     </div>
     <div class="site-hero-actions">
         <a class="btn btn-ghost" href="<?= e($url) ?>" target="_blank" rel="noopener">Visit site ↗</a>
+        <form method="post" action="/sites/<?= $id ?>/star">
+            <?= csrf_field() ?>
+            <button type="submit" class="btn btn-ghost" title="<?= !empty($isDefault) ? 'Served when the server is reached by its IP address' : 'Served when the server is reached by its IP address (e.g. from another device on the same Wi-Fi)' ?>">
+                <?= !empty($isDefault) ? '★ Unset default' : '☆ Set as default' ?>
+            </button>
+        </form>
         <form method="post" action="/sites/<?= $id ?>/toggle">
             <?= csrf_field() ?>
             <button type="submit" class="btn <?= $site->enabled ? 'btn-ghost' : '' ?>"><?= $site->enabled ? 'Disable' : 'Enable' ?></button>

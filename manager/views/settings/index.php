@@ -28,6 +28,7 @@ $exists = static fn(string $p): bool => $p !== '' && is_dir($p);
         <a href="#php">PHP</a>
         <a href="#certificates">Certificates</a>
         <a href="#system">System</a>
+        <a href="#backup">Backup &amp; transfer</a>
         <?php if ($desktopApp !== null): ?><a href="#desktop-app">Desktop app</a><?php endif; ?>
     </nav>
 
@@ -176,6 +177,27 @@ $exists = static fn(string $p): bool => $p !== '' && is_dir($p);
             </table>
         </section>
 
+        <!-- Backup & transfer -------------------------------------------------------- -->
+        <section class="card" id="backup">
+            <h2 class="card-title">Backup &amp; transfer <span class="muted">move your whole setup to another computer</span></h2>
+            <div class="backup-grid">
+                <div>
+                    <h3 class="backup-head">Export</h3>
+                    <p class="description">Downloads one <code>.json</code> file with <strong>every site, group, PHP version, project folder and certificate</strong>. Keep it safe - it contains your certificate private keys.</p>
+                    <a class="btn" href="/settings/export" download>Export everything</a>
+                </div>
+                <div>
+                    <h3 class="backup-head">Import</h3>
+                    <p class="description">Loads a backup file and makes this computer match it. nginx is tested first, so a bad file changes nothing.</p>
+                    <div class="row" style="flex-wrap: nowrap; gap: 8px">
+                        <input type="file" name="bundle" accept="application/json,.json" form="nm-import-form" aria-label="Backup file" required>
+                        <button type="submit" class="btn btn-danger" form="nm-import-form">Import &amp; replace</button>
+                    </div>
+                    <p class="description"><strong>Replaces all current sites, groups and settings.</strong> Afterwards, install the PHP versions on <a href="/php">PHP Versions</a> and make sure the project folders above exist on this computer.</p>
+                </div>
+            </div>
+        </section>
+
         <?php if ($desktopApp !== null): ?>
         <!-- Desktop app (only inside the app: its links are handled by the app) --------------- -->
         <section class="card" id="desktop-app">
@@ -199,6 +221,14 @@ $exists = static fn(string $p): bool => $p !== '' && is_dir($p);
         <span class="muted small">Changes apply to nginx immediately after saving.</span>
         <button type="submit" class="btn">Save Changes</button>
     </div>
+</form>
+
+<!-- Import is its own form (file upload + replace) so it is never sent with "Save Changes". -->
+<form id="nm-import-form" method="post" action="/settings/import" enctype="multipart/form-data" hidden
+      data-confirm-dialog="Import this backup?"
+      data-confirm-text="This replaces ALL current sites, groups, PHP versions and settings on this computer with the ones in the backup. Your current setup is restored automatically only if nginx rejects the import."
+      data-confirm-button="Import & replace">
+    <?= csrf_field() ?>
 </form>
 <script>
 (function () {
