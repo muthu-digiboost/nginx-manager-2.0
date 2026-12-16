@@ -266,6 +266,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .tag-warn { background: #fcf9e8; color: #8a6d00; border-color: #f0d866; }
 .tag-bad { background: #fcf0f1; color: #b32d2e; border-color: #f2b8b9; }
 .tag-info { background: #f0f6fc; color: var(--primary); border-color: #c5d9ed; }
+.tag-default { background: #fff7e6; color: #8a5a00; border-color: #f0d08a; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
 .dot-ok { background: var(--ok); }
 .dot-bad { background: var(--bad); }
@@ -715,3 +716,17 @@ a.chip:hover { border-color: var(--primary); color: var(--primary); text-decorat
 .confirm-actions .btn-danger { background: var(--bad); color: #fff; }
 .confirm-actions .btn-danger:hover { filter: brightness(.92); }
 @keyframes confirm-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* 40. Default-site star (sites list) + Backup & transfer (settings) ---------------------------- */
+.star-btn { display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; padding: 2px; cursor: pointer; color: #b5b8bd; line-height: 0; border-radius: 3px; }
+.star-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.star-btn:hover { color: #d9a300; }
+.star-btn.on { color: #e3a500; }
+.star-btn.on svg { fill: currentColor; stroke: currentColor; }
+.star-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+.backup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.backup-grid > div { min-width: 0; }
+.backup-head { font-size: 13px; font-weight: 600; color: var(--text-strong); margin: 0 0 6px; }
+.backup-grid input[type=file] { max-width: 320px; }
+@media (max-width: 720px) { .backup-grid { grid-template-columns: 1fr; } }

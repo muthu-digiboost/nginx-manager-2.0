@@ -163,6 +163,87 @@ final class SiteRepository
         return (string) file_get_contents($file);
     }
 
+    /**
+     * Mark $newId as nginx's default server (the site served when the machine is reached by
+     * its IP address, or by any name that no site claims) and clear the flag from $oldId.
+     * One safe write: if nginx rejects the result, every file touched is put back.
+     * Pass $newId = null to only clear $oldId (un-star). Missing files are skipped.
+     */
+    public function applyDefaultServer(?string $oldId, ?string $newId): ShellResult
+    {
+        $wanted = [];
+        if ($oldId !== null && $oldId !== '' && $oldId !== $newId) {
+            $wanted[$oldId] = false;
+        }
+        if ($newId !== null && $newId !== '') {
+            $wanted[$newId] = true;
+        }
+
+        $originals = [];
+        foreach ($wanted as $id => $on) {
+            $file = $this->fileFor($id);
+            if ($file === null) {
+                continue;
+            }
+            $content = (string) file_get_contents($file);
+            $updated = SiteConfigEditor::setDefaultServer($content, $on);
+            if ($updated !== $content) {
+                $originals[$file] = $content;
+                $this->writeFile($file, $updated);
+            }
+        }
+        if (!$originals) {
+            return new ShellResult(0, 'unchanged');
+        }
+        $test = $this->nginx->test();
+        if (!$test->ok()) {
+            foreach ($originals as $file => $content) {
+                $this->writeFile($file, $content);
+            }
+        }
+        return $test;
+    }
+
+    /**
+     * Every site file exactly as it is on disk: file name (with .conf / .conf.disabled) => text.
+     * Used to snapshot the sites before an import so a rejected import can be rolled back.
+     *
+     * @return array<string, string>
+     */
+    public function rawFiles(): array
+    {
+        $files = [];
+        foreach (glob($this->dir() . '/*') ?: [] as $file) {
+            $name = basename($file);
+            if (str_starts_with($name, '_') || !is_file($file)) {
+                continue;
+            }
+            if (preg_match('/^(.+)\.conf(\.disabled)?$/', $name, $m) && Validator::siteId($m[1])) {
+                $files[$name] = (string) file_get_contents($file);
+            }
+        }
+        return $files;
+    }
+
+    /**
+     * Replaces ALL site files with the given set (file name => text) - used by import and its
+     * rollback. nginx is NOT tested here; the caller tests once and restores on failure.
+     *
+     * @param array<string, string> $files
+     */
+    public function replaceFiles(array $files): void
+    {
+        $this->ensureDir($this->dir());
+        foreach ($this->rawFiles() as $name => $_) {
+            @unlink($this->dir() . '/' . $name);
+        }
+        foreach ($files as $name => $content) {
+            if (preg_match('/^(.+)\.conf(\.disabled)?$/', $name, $m) && Validator::siteId($m[1])) {
+                $this->writeFile($this->dir() . '/' . $name, $content);
+            }
+        }
+    }
+
     // -------------------------------------------------------------------------
 
     private function dir(): string

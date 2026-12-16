@@ -38,10 +38,15 @@ use NginxManager\Nginx\NginxConfigWriter;
 use NginxManager\Support\DesktopApp;
 use NginxManager\Support\Env;
 use NginxManager\Support\EnvFile;
+use NginxManager\Support\JsonStore;
 use NginxManager\Support\Paths;
+use NginxManager\Support\Settings;
 use NginxManager\Support\Timezone;
+use NginxManager\Support\Transfer;
 use NginxManager\Support\Validator;
 use NginxManager\Support\View;
+use RuntimeException;
+use Throwable;
 
 final class SettingsController
 {
@@ -177,6 +182,145 @@ final class SettingsController
             Flash::add($c->ok() ? 'info' : 'warn', trim($c->output));
         }
         return Response::redirect('/settings');
+    }
+
+    // -- Backup & transfer ----------------------------------------------------------------
+
+    /** Downloads the whole setup (sites, groups, PHP versions, folders, certificates) as one .json file. */
+    public function export(Request $request): Response
+    {
+        $bundle = Transfer::export($this->app->settings(), $this->app->sites());
+        $json = json_encode($bundle, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR) ?: '{}';
+        $name = 'nginx-manager-backup-' . date('Ymd-His') . '.json';
+        return new Response($json, 200, [
+            'Content-Type'        => 'application/json; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $name . '"',
+            'Content-Length'      => (string) strlen($json),
+            'Cache-Control'       => 'no-store',
+        ]);
+    }
+
+    /**
+     * Replaces this machine's setup with the contents of an uploaded backup file. A safe write:
+     * the current sites, settings and groups are snapshotted first and put back if nginx rejects
+     * the imported configuration, so a bad file can never leave nginx broken.
+     */
+    public function import(Request $request): Response
+    {
+        try {
+            $bundle = Transfer::parse($this->uploadedBundle());
+            // Optional: the main projects folder on THIS computer. Sites keep their
+            // "$projects_dir/..." roots, so pointing the variable at the right folder is all
+            // it takes to make them work here; empty keeps the one from the backup.
+            $override = $this->importProjectsDir($request);
+        } catch (InvalidArgumentException|RuntimeException $e) {
+            Flash::add('error', $e->getMessage());
+            return Response::redirect('/settings#backup');
+        }
+
+        // Snapshot everything the import overwrites, so a rejected import rolls back cleanly.
+        $sites = $this->app->sites();
+        $snapSites = $sites->rawFiles();
+        $settingsFile = Paths::in('data', 'settings.json');
+        $groupsFile = Paths::in('data', 'groups.json');
+        $snapSettings = is_file($settingsFile) ? (string) file_get_contents($settingsFile) : null;
+        $snapGroups = is_file($groupsFile) ? (string) file_get_contents($groupsFile) : null;
+        $snapProjects = (string) Env::get('PROJECTS_DIR', '');
+
+        $restore = function () use ($sites, $snapSites, $settingsFile, $snapSettings, $groupsFile, $snapGroups, $snapProjects): void {
+            $sites->replaceFiles($snapSites);
+            $snapSettings === null ? @unlink($settingsFile) : file_put_contents($settingsFile, $snapSettings);
+            $snapGroups === null ? @unlink($groupsFile) : file_put_contents($groupsFile, $snapGroups);
+            EnvFile::set(Paths::in('.env'), ['PROJECTS_DIR' => $snapProjects]);
+            Env::load(Paths::in('.env'));
+            NginxConfigWriter::writeAll(Settings::load());
+        };
+
+        try {
+            $siteFiles = Transfer::siteFiles($bundle);
+            Transfer::writeSslFiles($bundle['ssl'] ?? []);
+            if (is_array($bundle['settings'] ?? null)) {
+                JsonStore::write($settingsFile, $bundle['settings']);
+            }
+            if (is_array($bundle['groups'] ?? null)) {
+                JsonStore::write($groupsFile, $bundle['groups']);
+            }
+            $projects = $override !== '' ? $override : ($bundle['env']['PROJECTS_DIR'] ?? null);
+            if (is_string($projects)) {
+                EnvFile::set(Paths::in('.env'), ['PROJECTS_DIR' => $projects]);
+                Env::load(Paths::in('.env'));
+            }
+            $sites->replaceFiles($siteFiles);
+            NginxConfigWriter::writeAll(Settings::load());
+
+            $test = $this->app->nginx()->test();
+            if (!$test->ok()) {
+                $restore();
+                Flash::add('error', 'The backup was not imported: nginx rejected its configuration, so your setup was left unchanged.', $test->output);
+                return Response::redirect('/settings#backup');
+            }
+        } catch (Throwable $e) {
+            $restore();
+            Flash::add('error', 'The backup could not be imported, so your setup was left unchanged: ' . $e->getMessage());
+            return Response::redirect('/settings#backup');
+        }
+
+        $this->warnOnMissingFolders();
+        $r = $this->app->nginx()->reload();
+        $summary = count($siteFiles) . ' site' . (count($siteFiles) === 1 ? '' : 's') . ' imported';
+        $r->ok() ? Flash::add('success', $summary . ' and nginx reloaded. Install the PHP versions and make sure the project folders exist, then the sites are ready.')
+                 : Flash::add('warn', $summary . ', but nginx was not reloaded:', $r->output);
+        return Response::redirect('/settings#backup');
+    }
+
+    /**
+     * The "Main projects folder on this computer" entered on the import form: '' to keep the
+     * backup's value, or a validated absolute folder that exists here. Throws for a bad value.
+     */
+    private function importProjectsDir(Request $request): string
+    {
+        $value = rtrim(str_replace('\\', '/', $request->postString('import_projects_dir')), '/');
+        if ($value === '') {
+            return '';
+        }
+        if (!Validator::absolutePath($value) || !Validator::nginxSafePath($value)) {
+            throw new InvalidArgumentException('Main projects folder: enter a full folder path such as D:/projects, or leave it empty.');
+        }
+        if (!is_dir($value)) {
+            throw new InvalidArgumentException("Main projects folder: $value does not exist on this computer. Create it first, or leave the field empty.");
+        }
+        return $value;
+    }
+
+    /** The uploaded backup file's text, or throws a RuntimeException with a message for the user. */
+    private function uploadedBundle(): string
+    {
+        $file = $_FILES['bundle'] ?? null;
+        if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            throw new RuntimeException('Choose a backup file to import.');
+        }
+        if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+            throw new RuntimeException('The file could not be uploaded (it may be too large).');
+        }
+        $tmp = (string) ($file['tmp_name'] ?? '');
+        if ($tmp === '' || !is_uploaded_file($tmp)) {
+            throw new RuntimeException('The upload failed - try again.');
+        }
+        $text = file_get_contents($tmp);
+        if ($text === false || $text === '') {
+            throw new RuntimeException('The backup file is empty.');
+        }
+        return $text;
+    }
+
+    /** After an import, point out project folders that are not on this machine (sites 404 until they exist). */
+    private function warnOnMissingFolders(): void
+    {
+        foreach (Paths::projectRoots() as $var => $path) {
+            if ($path !== '' && !is_dir($path)) {
+                Flash::add('warn', "The project folder \$$var ($path) does not exist on this computer yet - create it or change it under Project folders above.");
+            }
+        }
     }
 
     /**

@@ -245,3 +245,28 @@ test('editor rejects values that would inject directives', function () {
     assertThrows(InvalidArgumentException::class, fn() => SiteConfigEditor::apply($in, ['root' => 'x; include evil']));
     assertThrows(InvalidArgumentException::class, fn() => SiteConfigEditor::apply($in, ['upstream' => 'php83 }']));
 });
+
+// -- Default server (star / default site) ----------------------------------------
+
+test('setDefaultServer flags every listen line and is reversible', function () {
+    $ssl = fixture('sites/api.example.test.conf');
+    $on = SiteConfigEditor::setDefaultServer($ssl, true);
+    assertContains('443 ssl default_server;', $on);
+    assertContains('80 default_server;', $on);
+    // only the listen values changed - the rest of the file is byte-for-byte the same
+    assertSame($ssl, SiteConfigEditor::setDefaultServer($on, false));
+    // idempotent: turning it on twice changes nothing more
+    assertSame($on, SiteConfigEditor::setDefaultServer($on, true));
+});
+
+test('setDefaultServer works on a plain HTTP site and keeps ssl detection correct', function () {
+    $http = SiteConfigBuilder::build(httpSpec('laravel'));
+    $on = SiteConfigEditor::setDefaultServer($http, true);
+    assertContains('80 default_server;', $on);
+    assertTrue(!SiteConfigParser::parse($on)->ssl);
+    assertSame(['demo.example.test'], SiteConfigParser::parse($on)->serverNames);
+});
+
+test('setDefaultServer throws when there is no listen line', function () {
+    assertThrows(UnsupportedConfigException::class, fn() => SiteConfigEditor::setDefaultServer("# just a comment\n", true));
+});

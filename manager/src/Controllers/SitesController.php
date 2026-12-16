@@ -81,6 +81,7 @@ final class SitesController
             'total'    => count($sites),
             'php'      => $this->phpByUpstream(),
             'hosts'    => $this->app->hosts(),
+            'default'  => (string) $this->app->settings()->get('defaultSite', ''),
         ]));
     }
 
@@ -164,6 +165,7 @@ final class SitesController
             'accessTail' => $accessLog ? tail_file($accessLog, 100) : '',
             'backups'    => $this->app->sites()->backups($site->id),
             'inHosts'    => $this->app->hosts()->has($site->domain()),
+            'isDefault'  => (string) $this->app->settings()->get('defaultSite', '') === $site->id,
         ] + $this->formData()));
     }
 
@@ -303,6 +305,49 @@ final class SitesController
         return Response::redirect(NginxController::back($request, '/sites'));
     }
 
+    /**
+     * Star / un-star: make this the DEFAULT site. Only one site can be the default - it is the
+     * one nginx serves when the machine is reached by its IP address (e.g. from a phone or
+     * another PC on the same Wi-Fi), or by any host name no other site claims. Clicking the
+     * star of the current default clears it.
+     */
+    public function star(Request $request, array $params): Response
+    {
+        $site = $this->app->sites()->find($params['id']);
+        if ($site === null) {
+            return $this->notFound();
+        }
+        $current = (string) $this->app->settings()->get('defaultSite', '');
+        $turnOff = $current === $site->id;
+        $new = $turnOff ? null : $site->id;
+
+        try {
+            $result = $this->app->sites()->applyDefaultServer($current !== '' ? $current : null, $new);
+        } catch (UnsupportedConfigException $e) {
+            Flash::add('error', $e->getMessage() . ' Use the Config tab to add a "listen" line, then try again.');
+            return Response::redirect(NginxController::back($request, '/sites'));
+        }
+        if (!$result->ok()) {
+            Flash::add('error', 'nginx rejected the change, so the default site was not changed.', $result->output);
+            return Response::redirect(NginxController::back($request, '/sites'));
+        }
+
+        $this->app->settings()->update(static function (array &$d) use ($new): void {
+            if ($new === null) {
+                unset($d['defaultSite']);
+            } else {
+                $d['defaultSite'] = $new;
+            }
+        });
+        if (!$turnOff && !$site->enabled) {
+            Flash::add('warn', 'This site is disabled, so it will only become the default once you enable it.');
+        }
+        $this->reload($turnOff
+            ? "{$site->domain()} is no longer the default site."
+            : "{$site->domain()} is now the default site - it answers when the server is reached by its IP address.");
+        return Response::redirect(NginxController::back($request, '/sites'));
+    }
+
     public function delete(Request $request, array $params): Response
     {
         $site = $this->app->sites()->find($params['id']);
@@ -311,6 +356,11 @@ final class SitesController
         }
         $this->app->sites()->delete($site->id);
         $this->app->groups()->forgetSite($site->id);
+        if ((string) $this->app->settings()->get('defaultSite', '') === $site->id) {
+            $this->app->settings()->update(static function (array &$d): void {
+                unset($d['defaultSite']);
+            });
+        }
         if ($request->postString('hosts') === '1') {
             foreach ($site->parsed->serverNames as $name) {
                 try {
@@ -340,11 +390,28 @@ final class SitesController
             return Response::redirect($back);
         }
         unset($_SESSION['_draft'][$id]);
+        $this->keepDefaultServer($id);
         if ($php !== null) {
             $this->warnIfPhpStopped($php);
         }
         $this->reload($ok);
         return Response::redirect($back);
+    }
+
+    /**
+     * Re-applies the "default site" flag after a save, because switching HTTPS on/off or a raw
+     * edit rewrites the listen line and would otherwise drop it. No-op unless $id is the default.
+     */
+    private function keepDefaultServer(string $id): void
+    {
+        if ((string) $this->app->settings()->get('defaultSite', '') !== $id) {
+            return;
+        }
+        try {
+            $this->app->sites()->applyDefaultServer(null, $id);
+        } catch (Throwable $e) {
+            Flash::add('warn', 'Saved, but this site could not be kept as the default site: ' . $e->getMessage());
+        }
     }
 
     /** Regenerates derived nginx files (project roots may have changed in .env) and reloads. */
