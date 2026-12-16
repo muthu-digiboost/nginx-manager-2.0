@@ -40,41 +40,40 @@ $installedVersions = array_column($php, 'version');
 <?php endif; ?>
 
 <?php if ($updates['updates']): ?>
-<section class="card" style="border-left: 4px solid var(--warn)">
-    <h2 class="card-title">Updates available (<?= count($updates['updates']) ?>)
-        <span class="muted"><?= $checkedAt ? 'checked ' . e(date('M j, H:i', $checkedAt)) : '' ?></span></h2>
-    <table class="table">
-        <tbody>
+<section class="card set-card ui-updates">
+    <?= card_head('refresh', 'Updates available', count($updates['updates']) . ' PHP version' . (count($updates['updates']) === 1 ? '' : 's') . ' can be updated' . ($checkedAt ? ' · checked ' . date('M j, H:i', $checkedAt) : '')) ?>
+    <p class="set-intro">Safe to update: your php.ini and extra extensions are kept, and the old version is backed up and restored automatically if the new one does not start.</p>
+    <div class="ui-update-list">
         <?php foreach ($updates['updates'] as $u): ?>
-            <tr>
-                <td><span class="row-title">PHP <?= e($u['id']) ?></span>
-                    <?php if ($u['isManager']): ?> <span class="tag tag-info">runs this manager</span><?php endif; ?></td>
-                <td class="nowrap"><span class="ver-change"><span class="ver-old"><?= e($u['version']) ?></span><span class="ver-arrow">→</span><strong class="ver-new"><?= e($u['latest']) ?></strong></span></td>
-                <td class="muted small update-note">Your php.ini and extra extensions are kept. The old version is backed up and restored automatically if the new one does not start.</td>
-                <td class="actions">
-                    <form method="post" action="/php/<?= rawurlencode($u['id']) ?>/update">
-                        <?= csrf_field() ?>
-                        <button class="btn" type="submit">Update to <?= e($u['latest']) ?></button>
-                    </form>
-                </td>
-            </tr>
+            <div class="ui-update">
+                <div class="ui-update-name">
+                    <span class="row-title">PHP <?= e($u['id']) ?></span>
+                    <?php if ($u['isManager']): ?><span class="tag tag-info">runs this manager</span><?php endif; ?>
+                </div>
+                <span class="ver-change"><span class="ver-old"><?= e($u['version']) ?></span><span class="ver-arrow">→</span><strong class="ver-new"><?= e($u['latest']) ?></strong></span>
+                <form method="post" action="/php/<?= rawurlencode($u['id']) ?>/update" class="ui-update-action">
+                    <?= csrf_field() ?>
+                    <button class="btn btn-sm" type="submit"><?= icon('download') ?> Update to <?= e($u['latest']) ?></button>
+                </form>
+            </div>
         <?php endforeach; ?>
-        </tbody>
-    </table>
+    </div>
 </section>
 <?php endif; ?>
 
-<section class="card">
-    <h2 class="card-title">Installed PHP versions <span class="muted">each runs as php-cgi on its own port</span></h2>
+<?php $runningCount = count(array_filter($php, static fn($v) => $v['running'])); ?>
+<section class="card set-card">
+    <?= card_head('php', 'Installed PHP versions', $php ? count($php) . ' installed · ' . $runningCount . ' running · each runs as php-cgi on its own port' : 'none yet',
+        '<a class="btn btn-ghost btn-sm" href="#add-php">' . icon('plus') . ' Add PHP Version</a>') ?>
     <?php if (!$php): ?>
-        <p class="muted">No PHP versions yet - add one below.</p>
+        <p class="set-intro">No PHP versions yet - add one below.</p>
     <?php else: ?>
-        <?= \NginxManager\Support\View::partial('partials/php-services', [
+        <div class="ui-body"><?= \NginxManager\Support\View::partial('partials/php-services', [
             'php'        => $php,
             'siteCounts' => $siteCounts,
             'eolIds'     => array_column($updates['eol'], 'id'),
             'pinnedIds'  => array_column($updates['pinned'], 'id'),
-        ]) ?>
+        ]) ?></div>
     <?php endif; ?>
 </section>
 
@@ -85,9 +84,9 @@ foreach ($managerCandidates as $c) {
 }
 $eligible = array_values(array_filter($managerCandidates, static fn($c) => $c['eligible']));
 ?>
-<section class="card" id="manager-php">
-    <h2 class="card-title">Manager PHP <span class="muted">the PHP version this manager itself runs on</span></h2>
-    <form method="post" class="form" id="manager-php-form"
+<section class="card set-card" id="manager-php">
+    <?= card_head('server', 'Manager PHP', 'the PHP version this manager itself runs on') ?>
+    <form method="post" class="form ui-body" id="manager-php-form"
           action="/php/<?= $eligible ? rawurlencode(end($eligible)['id']) : '' ?>/manager"
           data-confirm="Click again to switch">
         <?= csrf_field() ?>
@@ -110,7 +109,7 @@ $eligible = array_values(array_filter($managerCandidates, static fn($c) => $c['e
                                         PHP <?= e($c['version']) ?><?= $c['eligible'] ? '' : ' - ' . e($c['reason']) ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <button class="btn" type="submit">Switch manager PHP</button>
+                            <button class="btn" type="submit"><?= icon('refresh') ?> Switch manager PHP</button>
                         </div>
                         <p class="description">Checked before switching. If anything fails, it stays on PHP <?= e($current['version'] ?? PHP_VERSION) ?>.</p>
                     <?php endif; ?>
@@ -130,17 +129,17 @@ $eligible = array_values(array_filter($managerCandidates, static fn($c) => $c['e
     </script>
 </section>
 
-<section class="card" id="add-php">
+<section class="card set-card" id="add-php">
     <?php if (isset($macBranches)): /* macOS: Homebrew, shivammathur/php tap */ ?>
-    <h2 class="card-title">Add PHP Version <span class="muted">installed with Homebrew from the shivammathur/php tap, 5.6 to the newest</span></h2>
+    <?= card_head('plus', 'Add PHP Version', 'installed with Homebrew from the shivammathur/php tap, 5.6 to the newest') ?>
     <?php
     $installedIds = array_column($php, 'id');
     $available = array_values(array_filter($macBranches, static fn($b) => !in_array($b['branch'], $installedIds, true)));
     ?>
     <?php if (!$available): ?>
-        <p class="muted">Every PHP branch Homebrew offers is already installed.</p>
+        <p class="set-intro">Every PHP branch Homebrew offers is already installed.</p>
     <?php else: ?>
-        <form method="post" action="/php/install" class="form">
+        <form method="post" action="/php/install" class="form ui-body">
             <?= csrf_field() ?>
             <table class="form-table">
                 <tr>
@@ -152,7 +151,7 @@ $eligible = array_values(array_filter($managerCandidates, static fn($c) => $c['e
                                     <option value="<?= e($b['branch']) ?>"><?= e('PHP ' . $b['branch']) ?><?= $b['eol'] ? ' (end of life)' : '' ?><?= $i === 0 ? ' (newest)' : '' ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <button class="btn" type="submit">Install</button>
+                            <button class="btn" type="submit"><?= icon('download') ?> Install</button>
                         </div>
                         <p class="description">Installs the newest PHP of that branch with Homebrew, registers a port and nginx upstream, then starts it. This can take several minutes.</p>
                     </td>
@@ -161,11 +160,11 @@ $eligible = array_values(array_filter($managerCandidates, static fn($c) => $c['e
         </form>
     <?php endif; ?>
     <?php else: ?>
-    <h2 class="card-title">Add PHP Version <span class="muted">official PHP for Windows builds from php.net, 5.5 to the newest</span></h2>
+    <?= card_head('plus', 'Add PHP Version', 'official PHP for Windows builds from php.net, 5.5 to the newest') ?>
     <?php if (!$catalog): ?>
-        <p class="muted">The version list could not be loaded. Check the internet connection and use "Check for updates".</p>
+        <p class="set-intro">The version list could not be loaded. Check the internet connection and use "Check for updates".</p>
     <?php else: ?>
-        <form method="post" action="/php/install" class="form">
+        <form method="post" action="/php/install" class="form ui-body">
             <?= csrf_field() ?>
             <table class="form-table">
                 <tr>
@@ -196,7 +195,7 @@ $eligible = array_values(array_filter($managerCandidates, static fn($c) => $c['e
                 </tr>
                 <tr>
                     <th></th>
-                    <td><button class="btn" type="submit" id="php-install">Install</button>
+                    <td><button class="btn" type="submit" id="php-install"><?= icon('download') ?> Install</button>
                         <span class="muted small">Downloads, sets up php.ini, registers a port and nginx upstream, then starts it.</span></td>
                 </tr>
             </table>

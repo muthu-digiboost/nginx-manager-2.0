@@ -95,3 +95,43 @@ function asset(string $path): string
     $file = \NginxManager\Support\Paths::in('manager', 'public', $path);
     return $path . (is_file($file) ? '?v=' . filemtime($file) : '');
 }
+
+/**
+ * The shared line-icon set (24x24, stroke) used in card headers, tabs and buttons.
+ * Unknown names return '' so a typo never breaks a page.
+ */
+function icon(string $name, string $class = ''): string
+{
+    static $paths = [
+        'clock'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        'folder'   => '<path d="M3 7h7l2 2h9v10H3z"/>',
+        'php'      => '<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/>',
+        'lock'     => '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+        'system'   => '<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/>',
+        'globe'    => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+        'download' => '<path d="M12 3v12M7 10l5 5 5-5M4 19h16"/>',
+        'upload'   => '<path d="M12 15V3M7 8l5-5 5 5M4 19h16"/>',
+        'refresh'  => '<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',
+        'puzzle'   => '<path d="M9 3h6v4h4v6h-4v4H9v-4H5V7h4z"/>',
+        'plus'     => '<path d="M12 5v14M5 12h14"/>',
+        'server'   => '<rect x="3" y="4" width="18" height="7" rx="1"/><rect x="3" y="13" width="18" height="7" rx="1"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+        'activity' => '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+        'pin'      => '<path d="M9 3h6l-1 6 4 3v2h-5v7l-1 1-1-1v-7H6v-2l4-3z"/>',
+        'rocket'   => '<path d="M5 15c-1 2-1 4-1 4s2 0 4-1M14 4c3 0 6 3 6 6l-6 6-6-6 6-6zM9 14l-3 1 2-4M10 15l-1 3 4-2"/>',
+        'check'    => '<path d="M5 12l5 5 9-10"/>',
+        'terminal' => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>',
+    ];
+    if (!isset($paths[$name])) {
+        return '';
+    }
+    return '<svg' . ($class !== '' ? ' class="' . e($class) . '"' : '') . ' viewBox="0 0 24 24" aria-hidden="true">' . $paths[$name] . '</svg>';
+}
+
+/** Card header with an icon tile, title, optional subtitle and optional actions (trusted HTML). */
+function card_head(string $icon, string $title, string $subtitle = '', string $actions = ''): string
+{
+    return '<header class="set-head"><span class="set-icon">' . icon($icon) . '</span>'
+        . '<div class="set-head-text"><h2>' . e($title) . '</h2>' . ($subtitle !== '' ? '<p>' . e($subtitle) . '</p>' : '') . '</div>'
+        . ($actions !== '' ? '<div class="set-head-actions">' . $actions . '</div>' : '')
+        . '</header>';
+}

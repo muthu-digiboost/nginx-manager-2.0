@@ -64,7 +64,7 @@ $pinnedIds = $pinnedIds ?? [];
                     <td class="mono col-upstream"><?= e($v['upstream']) ?></td>
                     <td><?= (int) ($siteCounts[$v['upstream']] ?? 0) ?></td>
                 <?php endif; ?>
-                <td class="nowrap"><span class="dot <?= $v['running'] ? 'dot-ok' : 'dot-off' ?>"></span><?= $v['running'] ? 'Running' : 'Stopped' ?></td>
+                <td class="nowrap"><span class="pill <?= $v['running'] ? 'pill-ok' : '' ?>"><span class="dot <?= $v['running'] ? 'dot-ok' : 'dot-off' ?>"></span><?= $v['running'] ? 'Running' : 'Stopped' ?></span></td>
                 <td>
                     <button type="submit" class="switch-btn <?= $v['autostart'] ? 'on' : '' ?>"
                             formaction="/php/<?= rawurlencode($v['id']) ?>/autostart" name="on" value="<?= $v['autostart'] ? '0' : '1' ?>"

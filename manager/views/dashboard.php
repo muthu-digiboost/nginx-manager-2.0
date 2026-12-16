@@ -45,11 +45,12 @@ $running = count(array_filter($php, fn($v) => $v['running']));
 </section>
 
 <div class="widgets two">
-    <section class="card">
-        <h2 class="card-title">At a Glance</h2>
+    <section class="card set-card">
+        <?= card_head('activity', 'At a Glance', 'everything this manager looks after') ?>
+        <div class="ui-body ui-grow">
         <div class="glance-grid">
             <a class="glance-tile <?= $nginxRunning ? 'ok' : 'bad' ?>" href="/">
-                <span class="glance-icon"><svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/></svg></span>
+                <span class="glance-icon"><?= icon('server') ?></span>
                 <span class="glance-value"><?= $nginxRunning ? 'Running' : 'Stopped' ?></span>
                 <span class="glance-label">nginx</span>
             </a>
@@ -59,7 +60,7 @@ $running = count(array_filter($php, fn($v) => $v['running']));
                 <span class="glance-label">Sites<?= $siteDisabled ? ' · ' . (int) $siteDisabled . ' disabled' : '' ?></span>
             </a>
             <a class="glance-tile <?= $running ? 'ok' : '' ?>" href="/php">
-                <span class="glance-icon"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>
+                <span class="glance-icon"><?= icon('php') ?></span>
                 <span class="glance-value"><?= $running ?> / <?= count($php) ?></span>
                 <span class="glance-label">PHP running</span>
             </a>
@@ -89,16 +90,20 @@ $running = count(array_filter($php, fn($v) => $v['running']));
             <div><dt>Web ports</dt><dd><?= e($webPorts ?? '80 (HTTP) · 443 (HTTPS)') ?></dd></div>
             <div><dt>Manager address</dt><dd class="mono"><?= e($managerUrl ?? 'http://127.0.0.1:8080') ?></dd></div>
         </dl>
+        </div>
     </section>
 
-    <section class="card">
-        <h2 class="card-title">Activity <span class="actions"><a class="btn btn-ghost btn-sm" href="/jobs">View all</a></span></h2>
+    <section class="card set-card">
+        <?= card_head('refresh', 'Activity', 'the latest starts, stops, installs and updates', '<a class="btn btn-ghost btn-sm" href="/jobs">View all</a>') ?>
+        <div class="ui-body ui-grow">
         <?= \NginxManager\Support\View::partial('partials/jobs-list', ['jobs' => $jobs]) ?>
+        </div>
     </section>
 </div>
 
-<section class="card">
-    <h2 class="card-title">PHP Services <span class="actions"><a class="btn btn-ghost btn-sm" href="/php">All PHP versions</a></span></h2>
+<section class="card set-card">
+    <?= card_head('php', 'PHP Services', $running . ' of ' . count($php) . ' running - start and stop the versions you use most', '<a class="btn btn-ghost btn-sm" href="/php">All PHP versions</a>') ?>
+    <div class="ui-body">
     <?php if (!$php): ?>
         <p class="muted">No PHP versions yet. Install one from <a href="/php">PHP Versions</a>.</p>
     <?php elseif (!$pinned): ?>
@@ -110,4 +115,5 @@ $running = count(array_filter($php, fn($v) => $v['running']));
     <?php else: ?>
         <?= \NginxManager\Support\View::partial('partials/php-tiles', ['php' => $pinned, 'siteCounts' => $siteCounts]) ?>
     <?php endif; ?>
+    </div>
 </section>

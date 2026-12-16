@@ -24,7 +24,8 @@ $broken = array_values(array_filter($extensions, fn($e) => $e['enabled'] && !$e[
         <p><a class="btn" href="/php#add-php">Add PHP Version</a></p></div>
 <?php else: ?>
 
-<form method="get" action="/extensions" class="ext-switcher card">
+<form method="get" action="/extensions" class="ext-switcher card ui-switcher">
+    <span class="set-icon"><?= icon('php') ?></span>
     <label for="php-switch" class="label" style="margin: 0">PHP version</label>
     <select id="php-switch" name="php" onchange="this.form.submit()" style="max-width: 280px">
         <?php foreach ($installed as $v): ?>
@@ -33,7 +34,7 @@ $broken = array_values(array_filter($extensions, fn($e) => $e['enabled'] && !$e[
     </select>
     <span class="pill <?= $php['running'] ? 'pill-ok' : '' ?>"><span class="dot <?= $php['running'] ? 'dot-ok' : 'dot-off' ?>"></span><?= $php['running'] ? 'Running' : 'Stopped' ?></span>
     <span class="spacer"></span>
-    <span class="muted"><?= $enabledCount ?> of <?= count($extensions) ?> enabled</span>
+    <span class="ui-meter" title="<?= $enabledCount ?> of <?= count($extensions) ?> extensions enabled"><span class="ui-meter-text"><strong><?= $enabledCount ?></strong> of <?= count($extensions) ?> enabled</span><span class="ui-meter-bar"><span style="width: <?= $extensions ? round($enabledCount * 100 / count($extensions)) : 0 ?>%"></span></span></span>
     <noscript><button class="btn btn-ghost btn-sm" type="submit">Show</button></noscript>
 </form>
 
@@ -44,19 +45,15 @@ $broken = array_values(array_filter($extensions, fn($e) => $e['enabled'] && !$e[
     </div>
 <?php endif; ?>
 
-<form method="post" action="/extensions/<?= rawurlencode($phpId) ?>" class="card" id="ext-form">
+<form method="post" action="/extensions/<?= rawurlencode($phpId) ?>" class="card set-card" id="ext-form">
     <?= csrf_field() ?>
-    <h2 class="card-title">Extensions
-        <span class="actions">
-            <span class="ext-filters" role="tablist">
-                <button type="button" class="ext-filter current" data-show="all">All</button>
-                <button type="button" class="ext-filter" data-show="on">Enabled</button>
-                <button type="button" class="ext-filter" data-show="off">Disabled</button>
-            </span>
-            <input type="search" placeholder="Search extensions..." data-list-search="#ext-grid" aria-label="Search extensions" style="width: 220px">
-        </span>
-    </h2>
-    <div class="ext-grid" id="ext-grid" data-list data-page-size="50">
+    <?= card_head('puzzle', 'Extensions', 'tick to enable, untick to disable; if PHP ' . $phpId . ' is running it restarts once when you save',
+        '<span class="ext-filters" role="tablist">'
+        . '<button type="button" class="ext-filter current" data-show="all">All</button>'
+        . '<button type="button" class="ext-filter" data-show="on">Enabled</button>'
+        . '<button type="button" class="ext-filter" data-show="off">Disabled</button></span>'
+        . '<input type="search" placeholder="Search extensions..." data-list-search="#ext-grid" aria-label="Search extensions" class="ui-search">') ?>
+    <div class="ui-body"><div class="ext-grid" id="ext-grid" data-list data-page-size="50">
         <?php foreach ($extensions as $e): ?>
             <?php
             $checked = $draft !== null ? in_array($e['name'], $draft, true) : $e['enabled'];
@@ -80,16 +77,17 @@ $broken = array_values(array_filter($extensions, fn($e) => $e['enabled'] && !$e[
                 <?php if ($isBroken): ?><span class="tag tag-bad">error</span><?php elseif ($e['enabled'] && $e['loaded']): ?><span class="dot dot-ok" title="Loaded"></span><?php endif; ?>
             </label>
         <?php endforeach; ?>
-    </div>
-    <div class="card-footer row">
-        <button type="submit" class="btn" id="ext-save">Save Changes</button>
-        <span class="muted small" id="ext-changes"></span>
+    </div></div>
+    <div class="ui-footer">
+        <span class="muted small" id="ext-changes">No unsaved changes</span>
+        <button type="submit" class="btn" id="ext-save"><?= icon('check') ?> Save Changes</button>
     </div>
 </form>
 
-<section class="card" id="install-ext">
-    <h2 class="card-title">Install a new extension <span class="muted"><?= \NginxManager\Support\Platform::isWindows()
-        ? 'official Windows builds from PECL' : 'built by Homebrew from the shivammathur/extensions tap' ?></span></h2>
+<section class="card set-card" id="install-ext">
+    <?= card_head('download', 'Install a new extension', \NginxManager\Support\Platform::isWindows()
+        ? 'official Windows builds from PECL' : 'built by Homebrew from the shivammathur/extensions tap') ?>
+    <div class="ui-body">
     <form method="post" action="/extensions/<?= rawurlencode($phpId) ?>/install" class="row" id="ext-install">
         <?= csrf_field() ?>
         <input type="text" name="ext" id="ext-name" list="pecl-popular" placeholder="Extension, e.g. redis" required pattern="[a-z0-9_]{2,40}" style="max-width: 260px" autocomplete="off">
@@ -98,12 +96,13 @@ $broken = array_values(array_filter($extensions, fn($e) => $e['enabled'] && !$e[
         </datalist>
         <button type="button" class="btn btn-ghost" id="ext-find">Find build</button>
         <label class="check"><input type="checkbox" name="enable" value="1" checked> Enable after installing</label>
-        <button type="submit" class="btn" id="ext-install-btn" disabled>Install</button>
+        <button type="submit" class="btn" id="ext-install-btn" disabled><?= icon('download') ?> Install</button>
     </form>
-    <div id="ext-result" class="small" style="margin-top: 10px"></div>
-    <div class="row" style="margin-top: 10px">
+    <div id="ext-result" class="small"></div>
+    <div class="row ui-chips">
         <span class="muted small">Popular:</span>
         <?php foreach ($popular as $p): ?><button type="button" class="tag ext-chip" data-ext="<?= e($p) ?>"><?= e($p) ?></button><?php endforeach; ?>
+    </div>
     </div>
 </section>
 
@@ -134,7 +133,8 @@ $broken = array_values(array_filter($extensions, fn($e) => $e['enabled'] && !$e[
             cb.closest('.ext').classList.toggle('changed', changed);
             if (changed) { n++; }
         });
-        info.textContent = n ? n + ' unsaved change' + (n > 1 ? 's' : '') : '';
+        info.textContent = n ? n + ' unsaved change' + (n > 1 ? 's' : '') : 'No unsaved changes';
+        info.closest('.ui-footer').classList.toggle('is-dirty', n > 0);
     }
     grid.addEventListener('change', refresh);
     refresh();

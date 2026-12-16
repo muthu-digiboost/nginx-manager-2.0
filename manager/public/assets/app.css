@@ -854,3 +854,48 @@ html:not(.set-js) .set-tabs { display: none; }     /* without JavaScript all tab
     .set-tab span { display: none; }
     .set-tab.is-active span { display: inline; }
 }
+
+/* 42. Dashboard, PHP Versions, PHP Extensions: the Settings card headers (card_head()) with a
+       padded body, update rows, extension meter, a sticky save footer. ------------------------------ */
+.set-head-text { flex: 1 1 auto; min-width: 0; }
+.set-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; justify-content: flex-end; flex-shrink: 0; }
+.set-head-actions > * { flex-shrink: 0; }
+.ext-filter { white-space: nowrap; }
+.ui-body { padding: 16px 20px; }
+.set-card > .ui-grow { flex: 1 1 auto; display: flex; flex-direction: column; }
+.ui-body > .form-table { margin: 0; }
+.ui-search { width: 220px; }
+
+/* PHP Versions: updates */
+.ui-updates { border-left: 4px solid var(--warn); }
+.ui-update-list { padding: 4px 20px 8px; }
+.ui-update { display: grid; grid-template-columns: minmax(160px, 1fr) auto auto; align-items: center; gap: 18px; padding: 10px 0; }
+.ui-update + .ui-update { border-top: 1px solid var(--line-soft); }
+.ui-update-name { display: flex; align-items: center; gap: 8px; }
+.ui-update-action { margin: 0; }
+
+/* PHP Extensions: version switcher + enabled meter */
+.ui-switcher { padding: 12px 20px; }
+.ui-switcher .set-icon { width: 30px; height: 30px; }
+.ui-meter { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 160px; }
+.ui-meter-text { font-size: 12.5px; color: var(--muted); }
+.ui-meter-text strong { color: var(--text-strong); }
+.ui-meter-bar { width: 160px; height: 6px; border-radius: 3px; background: var(--panel-alt); overflow: hidden; }
+.ui-meter-bar span { display: block; height: 100%; background: var(--ok); border-radius: 3px; }
+.ext { border-radius: 4px; transition: border-color .12s, background .12s; }
+.ext:has(input:checked) { border-left: 3px solid var(--ok); padding-left: 8px; }
+.ext.changed { border-left-color: var(--primary); }
+.ui-footer { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 20px; background: rgba(255, 255, 255, .97); border-top: 1px solid var(--line-soft); border-radius: 0 0 4px 4px; }
+.ui-footer.is-dirty { background: #f0f6fc; border-top-color: #c5d9ed; }
+.ui-footer.is-dirty #ext-changes { color: var(--primary); font-weight: 600; }
+.ui-chips { margin-top: 12px; gap: 6px; }
+#ext-result:empty { display: none; }
+#ext-result { margin-top: 10px; }
+
+@media (max-width: 960px) {
+    .ui-update { grid-template-columns: 1fr; gap: 6px; }
+    .set-head { flex-wrap: wrap; }
+    .set-head-actions { width: 100%; justify-content: flex-start; }
+    .ui-search { width: 100%; }
+}
