@@ -523,9 +523,12 @@ On macOS, installs, updates, restarts and the manager PHP switch run as
 The easiest way is **Settings → Backup & transfer**: *Export everything* downloads one
 `.json` file with every site, group, PHP version, project folder and certificate. On the other
 machine, install the server and use *Import & replace* to load it - nginx is tested before the
-import is kept, so a bad file changes nothing. Afterwards install the PHP versions on
-**PHP Versions** and make sure the project folders exist (their paths may differ per machine).
-The backup contains your certificate private keys, so keep the file safe.
+import is kept, so a bad file changes nothing. Your projects usually live in a different folder
+on the new machine, so the import has a **Main projects folder on this computer** field: set it
+and the imported sites (which point at `$projects_dir/...`) work without any further change.
+Afterwards install the PHP versions on **PHP Versions**; any extra project folders can be
+re-pointed on the **Settings** page. The backup contains your certificate private keys, so keep
+the file safe.
 
 > The export file does **not** include the PHP binaries or your project files themselves -
 > only the configuration. Install the PHP versions and copy your projects separately.

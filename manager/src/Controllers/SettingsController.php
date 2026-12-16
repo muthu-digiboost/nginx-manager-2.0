@@ -209,7 +209,11 @@ final class SettingsController
     {
         try {
             $bundle = Transfer::parse($this->uploadedBundle());
-        } catch (RuntimeException $e) {
+            // Optional: the main projects folder on THIS computer. Sites keep their
+            // "$projects_dir/..." roots, so pointing the variable at the right folder is all
+            // it takes to make them work here; empty keeps the one from the backup.
+            $override = $this->importProjectsDir($request);
+        } catch (InvalidArgumentException|RuntimeException $e) {
             Flash::add('error', $e->getMessage());
             return Response::redirect('/settings#backup');
         }
@@ -241,7 +245,7 @@ final class SettingsController
             if (is_array($bundle['groups'] ?? null)) {
                 JsonStore::write($groupsFile, $bundle['groups']);
             }
-            $projects = $bundle['env']['PROJECTS_DIR'] ?? null;
+            $projects = $override !== '' ? $override : ($bundle['env']['PROJECTS_DIR'] ?? null);
             if (is_string($projects)) {
                 EnvFile::set(Paths::in('.env'), ['PROJECTS_DIR' => $projects]);
                 Env::load(Paths::in('.env'));
@@ -267,6 +271,25 @@ final class SettingsController
         $r->ok() ? Flash::add('success', $summary . ' and nginx reloaded. Install the PHP versions and make sure the project folders exist, then the sites are ready.')
                  : Flash::add('warn', $summary . ', but nginx was not reloaded:', $r->output);
         return Response::redirect('/settings#backup');
+    }
+
+    /**
+     * The "Main projects folder on this computer" entered on the import form: '' to keep the
+     * backup's value, or a validated absolute folder that exists here. Throws for a bad value.
+     */
+    private function importProjectsDir(Request $request): string
+    {
+        $value = rtrim(str_replace('\\', '/', $request->postString('import_projects_dir')), '/');
+        if ($value === '') {
+            return '';
+        }
+        if (!Validator::absolutePath($value) || !Validator::nginxSafePath($value)) {
+            throw new InvalidArgumentException('Main projects folder: enter a full folder path such as D:/projects, or leave it empty.');
+        }
+        if (!is_dir($value)) {
+            throw new InvalidArgumentException("Main projects folder: $value does not exist on this computer. Create it first, or leave the field empty.");
+        }
+        return $value;
     }
 
     /** The uploaded backup file's text, or throws a RuntimeException with a message for the user. */
