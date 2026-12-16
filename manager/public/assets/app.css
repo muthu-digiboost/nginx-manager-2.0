@@ -758,7 +758,7 @@ html:not(.set-js) .set-tabs { display: none; }     /* without JavaScript all tab
 .set-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .set-icon-sm { width: 28px; height: 28px; border-radius: 6px; }
 .set-icon-sm svg { width: 15px; height: 15px; }
-.set-icon-danger { background: #fcf0f1; color: var(--bad); }
+.set-icon-danger { }
 .set-intro { margin: 0; padding: 12px 20px; background: var(--panel-alt); border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: 12.5px; }
 
 .set-row { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 28px; padding: 18px 20px; }
@@ -829,7 +829,7 @@ html:not(.set-js) .set-tabs { display: none; }     /* without JavaScript all tab
 .set-box-head { display: flex; align-items: center; gap: 10px; }
 .set-box h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--text-strong); }
 .set-box .description { margin: 0; }
-.set-box-danger { border-color: #f2b8b9; background: #fffbfb; }
+.set-box-danger { }   /* same look as Export; the confirmation box guards the replace */
 .set-includes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .set-includes li::before { content: "✓"; color: var(--ok); font-weight: 700; margin-right: 8px; }
 .set-field-label { font-size: 12px; font-weight: 600; color: var(--text-strong); margin-top: 2px; }

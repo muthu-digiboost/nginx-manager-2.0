@@ -316,7 +316,7 @@ $remoteUrl = static function (string $ip, int $port, bool $https): string {
                     </label>
                     <label class="set-field-label" for="import_projects_dir">2. Main projects folder on this computer <span class="muted">(optional)</span></label>
                     <input type="text" class="set-input" id="import_projects_dir" name="import_projects_dir" placeholder="e.g. <?= e(($folders[0]['path'] ?? '') ?: 'D:/projects') ?> - empty keeps the backup's" form="nm-import-form" spellcheck="false">
-                    <button type="submit" class="btn btn-danger" form="nm-import-form" data-import-button disabled>Import &amp; replace</button>
+                    <button type="submit" class="btn" form="nm-import-form" data-import-button disabled>Import &amp; replace</button>
                     <p class="description">Afterwards, install the PHP versions on <a href="/php">PHP Versions</a> and make sure the project folders exist on this computer.</p>
                 </div>
             </div>
