@@ -61,6 +61,28 @@ test('the Settings page offers Check for updates only inside the desktop app', f
     assertTrue(!str_contains($browser, 'desktop-app'));
 });
 
+test('the redesigned Settings page keeps every field the controller reads, and names the globe (not a star)', function () {
+    $html = \NginxManager\Support\View::render('settings/index', [
+        'title' => 'Settings', 'usage' => ['projects_dir_d' => 2], 'extraPath' => ['C:/oracle'], 'openssl' => '',
+        'folders' => [['name' => '', 'var' => 'projects_dir', 'path' => 'Q:/src', 'main' => true],
+                      ['name' => 'D', 'var' => 'projects_dir_d', 'path' => 'Q:/d', 'main' => false]],
+        'opensslFound' => null, 'ts' => 'ts', 'timezone' => 'UTC', 'zones' => ['UTC'],
+        'system' => ['Install folder' => 'x'], 'desktopApp' => null, 'cliBinDir' => '', 'cliNames' => [],
+        'lanIps' => ['192.168.1.5'], 'defaultDomain' => 'a.test',
+    ], null);
+    foreach (['name="timezone"', 'name="projects_dir"', 'name="extra_folder[]"', 'name="extra_name[]"', 'name="openssl_bin"',
+              'name="import_projects_dir"', 'name="bundle"', 'action="/settings/import"', 'href="/settings/export"'] as $field) {
+        assertTrue(str_contains($html, $field), "missing $field");
+    }
+    if (\NginxManager\Support\Platform::isWindows()) {
+        foreach (['name="php_ts"', 'name="php_path[]"', 'name="cli_bin_dir"'] as $field) {
+            assertTrue(str_contains($html, $field), "missing $field");
+        }
+    }
+    assertTrue(!preg_match('/\bstar\b|★/i', $html), 'still mentions the star');
+    assertTrue(str_contains($html, 'data-dirty-note'));   // the save bar tells when there are unsaved changes
+});
+
 test('the installed version comes from data/.nm-app-version (written by the installer)', function () {
     $base = tempDir();
     \NginxManager\Support\Paths::overrideBase($base);
