@@ -717,12 +717,12 @@ a.chip:hover { border-color: var(--primary); color: var(--primary); text-decorat
 .confirm-actions .btn-danger:hover { filter: brightness(.92); }
 @keyframes confirm-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* 40. Default-site star (sites list) + Backup & transfer (settings) ---------------------------- */
+/* 40. Default-site globe button (sites list; class name kept) + Backup & transfer (settings) ---------------------------- */
 .star-btn { display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; padding: 2px; cursor: pointer; color: #b5b8bd; line-height: 0; border-radius: 3px; }
 .star-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
-.star-btn:hover { color: #d9a300; }
-.star-btn.on { color: #e3a500; }
-.star-btn.on svg { fill: currentColor; stroke: currentColor; }
+.star-btn:hover { color: var(--primary); }
+.star-btn.on { color: #fff; background: var(--primary); border-radius: 50%; }   /* globe = the site served on the IP address (LAN / port forwarding) */
+.star-btn.on svg { stroke-width: 1.8; }
 .star-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 
 .backup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }

@@ -126,7 +126,7 @@ $initials = static function (string $name): string {
                                 <?= csrf_field() ?>
                                 <?php $isDef = $site->id === ($default ?? ''); ?>
                                 <button type="submit" class="star-btn <?= $isDef ? 'on' : '' ?>" aria-pressed="<?= $isDef ? 'true' : 'false' ?>" title="<?= $isDef ? 'Default site - click to unset. Served when the server is reached by its IP address.' : 'Make this the default site (served when the server is reached by its IP address, e.g. from another device on the same Wi-Fi)' ?>">
-                                    <svg viewBox="0 0 24 24"><path d="M12 3.3l2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.3l-5.1 2.68.97-5.68L3.75 9.3l5.7-.83z"/></svg>
+                                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-2.6 2.4-3.9 5.2-3.9 8.5s1.3 6.1 3.9 8.5M12 3.5c2.6 2.4 3.9 5.2 3.9 8.5s-1.3 6.1-3.9 8.5"/></svg>
                                 </button>
                             </form>
                             <form method="post" action="/sites/<?= $id ?>/toggle">
