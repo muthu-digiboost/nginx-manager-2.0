@@ -327,3 +327,15 @@ function httpConf(): string
 {
     return SiteConfigBuilder::build(httpSpec('general'));
 }
+
+// -- Primary domain (choose which of a config's domains is the main one) ----------
+
+test('withPrimary moves the chosen domain to the front and keeps the rest in order', function () {
+    $names = ['a.example.test', 'b.example.test', 'c.example.test'];
+    assertSame(['b.example.test', 'a.example.test', 'c.example.test'],
+        NginxManager\Controllers\SitesController::withPrimary($names, 'b.example.test'));
+    // already first, or empty / unknown primary: unchanged
+    assertSame($names, NginxManager\Controllers\SitesController::withPrimary($names, 'a.example.test'));
+    assertSame($names, NginxManager\Controllers\SitesController::withPrimary($names, ''));
+    assertSame($names, NginxManager\Controllers\SitesController::withPrimary($names, 'nope.example.test'));
+});

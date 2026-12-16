@@ -185,6 +185,9 @@ final class SitesController
             if (!$names) {
                 throw new InvalidArgumentException('At least one domain is required.');
             }
+            // Primary domain: the chosen name becomes the first server_name (the site's main
+            // domain, used for its Visit link and shown first). Other names stay as aliases.
+            $names = self::withPrimary($names, strtolower($request->postString('primary_domain')));
             // The project folder is only parsed when the user changed it, so a site whose
             // root is outside the project folders (or hand-written) can still be saved.
             $rootChanged = $request->postString('root_var') !== $request->postString('root_var_orig')
@@ -239,6 +242,22 @@ final class SitesController
      * @param list<string> $new
      * @return list<string>
      */
+    /**
+     * Moves $primary to the front of $names so it becomes the main server_name (the site's primary
+     * domain); the others keep their order as aliases. A primary that is empty or not among the
+     * names is ignored, so the list is returned unchanged.
+     *
+     * @param list<string> $names
+     * @return list<string>
+     */
+    public static function withPrimary(array $names, string $primary): array
+    {
+        if ($primary === '' || !in_array($primary, $names, true)) {
+            return $names;
+        }
+        return array_values(array_merge([$primary], array_filter($names, static fn(string $n) => $n !== $primary)));
+    }
+
     public static function hostsToAdd(array $old, array $new, bool $mainInHosts): array
     {
         if (!$mainInHosts) {

@@ -84,6 +84,19 @@ $url = ($p->ssl ? 'https://' : 'http://') . $site->domain() . ($p->port !== null
                         <th><label for="domains">Domains</label></th>
                         <td><input type="text" id="domains" name="domains" value="<?= e(implode(' ', $p->serverNames)) ?>" required></td>
                     </tr>
+                    <?php if (count($p->serverNames) > 1): ?>
+                    <tr>
+                        <th><label for="primary_domain">Primary domain</label></th>
+                        <td>
+                            <select id="primary_domain" name="primary_domain" style="max-width: 320px">
+                                <?php foreach ($p->serverNames as $name): ?>
+                                    <option value="<?= e($name) ?>" <?= $name === $p->primaryDomain() ? 'selected' : '' ?>><?= e($name) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <p class="description" style="margin: 4px 0 0">The site's main domain - used for its Visit link and listed first. The others stay as aliases on the same config.</p>
+                        </td>
+                    </tr>
+                    <?php endif; ?>
                     <?= \NginxManager\Support\View::partial('sites/partials/fields', [
                         'roots' => $roots, 'phpList' => $phpList, 'groups' => $groups,
                         'selRootVar' => $selVar, 'selRootPath' => $selPath, 'selPhp' => $selPhp, 'selGroup' => (string) $groupId,

@@ -554,6 +554,7 @@ copy `conf\sites\`, `ssl\` and `data\`.
 | Site shows 403 | The project folder has no index file, or the folder in the site's Overview is wrong. |
 | Site shows 502 | Its PHP version is stopped - start it on PHP Versions (and turn on Auto-start). |
 | nginx rejected a change | Nothing was applied; the message shows nginx's error. Fix it in the Config tab. |
+| Opening the site **by IP** bounces to the domain name | This is the **app**, not nginx (nginx redirects use `$host`, which stays the IP). WordPress redirects to its stored `siteurl`/`home`; Symfony/Laravel to `trusted_hosts`/`APP_URL`. Configure the app to accept any host. *WordPress:* in `wp-config.php` add `define('WP_HOME','http://'.$_SERVER['HTTP_HOST']); define('WP_SITEURL','http://'.$_SERVER['HTTP_HOST']);`. *Symfony:* leave `trusted_hosts` empty (or include the IP) and avoid a hard-coded `framework.default_uri`/canonical-host redirect. |
 | Scripts are blocked | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | Manager page does not load (502) | Its PHP is not running - run `start-all.ps1`. |
 | "PHP x cannot run the manager cleanly yet" | The job log lists the problems (PHP deprecations, warnings, errors or failed tests); the manager stays on its current PHP. Pick another version or fix them first. |
