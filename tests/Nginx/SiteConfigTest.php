@@ -267,6 +267,8 @@ test('setDefaultServer works on a plain HTTP site and keeps ssl detection correc
     assertSame(['demo.example.test'], SiteConfigParser::parse($on)->serverNames);
 });
 
-test('setDefaultServer throws when there is no listen line', function () {
+test('setDefaultServer throws only when ASKED to flag a config with no listen line', function () {
     assertThrows(UnsupportedConfigException::class, fn() => SiteConfigEditor::setDefaultServer("# just a comment\n", true));
+    // clearing such a file is harmless (it cannot carry the flag) - leave it untouched
+    assertSame("# just a comment\n", SiteConfigEditor::setDefaultServer("# just a comment\n", false));
 });

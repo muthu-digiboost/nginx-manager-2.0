@@ -322,7 +322,7 @@ final class SitesController
         $new = $turnOff ? null : $site->id;
 
         try {
-            $result = $this->app->sites()->applyDefaultServer($current !== '' ? $current : null, $new);
+            $result = $this->app->sites()->applyDefaultServer($new);
         } catch (UnsupportedConfigException $e) {
             Flash::add('error', $e->getMessage() . ' Use the Config tab to add a "listen" line, then try again.');
             return Response::redirect(NginxController::back($request, '/sites'));
@@ -408,7 +408,7 @@ final class SitesController
             return;
         }
         try {
-            $this->app->sites()->applyDefaultServer(null, $id);
+            $this->app->sites()->applyDefaultServer($id);
         } catch (Throwable $e) {
             Flash::add('warn', 'Saved, but this site could not be kept as the default site: ' . $e->getMessage());
         }

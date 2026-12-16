@@ -164,30 +164,24 @@ final class SiteRepository
     }
 
     /**
-     * Mark $newId as nginx's default server (the site served when the machine is reached by
-     * its IP address, or by any name that no site claims) and clear the flag from $oldId.
-     * One safe write: if nginx rejects the result, every file touched is put back.
-     * Pass $newId = null to only clear $oldId (un-star). Missing files are skipped.
+     * Make $newId nginx's default server - the site served when the machine is reached by its IP
+     * address, or by any name that no site claims. The flag is cleared from EVERY other site in
+     * the same pass, so there can never be two default servers on a port (nginx refuses that) even
+     * if an earlier flag was left behind by a hand edit, an import or an out-of-date setting.
+     * Pass $newId = null to only clear the flag everywhere (un-star). One safe write: if nginx
+     * rejects the result, every file touched is put back.
      */
-    public function applyDefaultServer(?string $oldId, ?string $newId): ShellResult
+    public function applyDefaultServer(?string $newId): ShellResult
     {
-        $wanted = [];
-        if ($oldId !== null && $oldId !== '' && $oldId !== $newId) {
-            $wanted[$oldId] = false;
-        }
-        if ($newId !== null && $newId !== '') {
-            $wanted[$newId] = true;
-        }
-
         $originals = [];
-        foreach ($wanted as $id => $on) {
-            $file = $this->fileFor($id);
-            if ($file === null) {
+        foreach ($this->rawFiles() as $name => $content) {
+            if (!preg_match('/^(.+)\.conf(\.disabled)?$/', $name, $m)) {
                 continue;
             }
-            $content = (string) file_get_contents($file);
+            $on = $newId !== null && $newId !== '' && $m[1] === $newId;
             $updated = SiteConfigEditor::setDefaultServer($content, $on);
             if ($updated !== $content) {
+                $file = $this->dir() . '/' . $name;
                 $originals[$file] = $content;
                 $this->writeFile($file, $updated);
             }

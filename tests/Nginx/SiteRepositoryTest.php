@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 use NginxManager\Nginx\NginxControl;
 use NginxManager\Nginx\SiteConfigBuilder;
+use NginxManager\Nginx\SiteConfigEditor;
 use NginxManager\Nginx\SiteRepository;
 use NginxManager\Nginx\SiteSpec;
 use NginxManager\Support\Paths;
@@ -142,10 +143,26 @@ test('applyDefaultServer stars a site and clears the previous one', function () 
     $spec = new SiteSpec('second.example.test', [], '$projects_dir/s', '8.3', 'php83', 'general', false, null, null);
     $repo->create($spec);
 
-    assertTrue($repo->applyDefaultServer(null, 'api.example.test')->ok());
+    assertTrue($repo->applyDefaultServer('api.example.test')->ok());
     assertContains('default_server', file_get_contents($base . '/conf/sites/api.example.test.conf'));
 
-    assertTrue($repo->applyDefaultServer('api.example.test', 'second.example.test')->ok());
+    assertTrue($repo->applyDefaultServer('second.example.test')->ok());
+    assertNotContains('default_server', file_get_contents($base . '/conf/sites/api.example.test.conf'));
+    assertContains('default_server', file_get_contents($base . '/conf/sites/second.example.test.conf'));
+
+    assertTrue($repo->applyDefaultServer(null)->ok());   // un-star: no default anywhere
+    assertNotContains('default_server', file_get_contents($base . '/conf/sites/second.example.test.conf'));
+});
+
+test('applyDefaultServer never leaves two default servers, even from a stray flag', function () {
+    [$base, , $repo] = repoFixture();
+    $spec = new SiteSpec('second.example.test', [], '$projects_dir/s', '8.3', 'php83', 'general', false, null, null);
+    $repo->create($spec);
+    // A leftover/hand-added default_server on one site (setting said nothing about it).
+    $repo->save('api.example.test', SiteConfigEditor::setDefaultServer(fixture('sites/api.example.test.conf'), true));
+
+    // Starring the other site must clear the stray one so nginx never sees a duplicate.
+    assertTrue($repo->applyDefaultServer('second.example.test')->ok());
     assertNotContains('default_server', file_get_contents($base . '/conf/sites/api.example.test.conf'));
     assertContains('default_server', file_get_contents($base . '/conf/sites/second.example.test.conf'));
 });
@@ -154,7 +171,7 @@ test('applyDefaultServer rolls back every touched file when nginx -t fails', fun
     [$base, $nginx, $repo] = repoFixture();
     $before = file_get_contents($base . '/conf/sites/api.example.test.conf');
     $nginx->valid = false;
-    assertSame(1, $repo->applyDefaultServer(null, 'api.example.test')->exitCode);
+    assertSame(1, $repo->applyDefaultServer('api.example.test')->exitCode);
     assertSame($before, file_get_contents($base . '/conf/sites/api.example.test.conf'));
 });
 

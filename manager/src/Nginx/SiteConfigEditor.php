@@ -90,7 +90,10 @@ final class SiteConfigEditor
             }
         }
         if (!$targets) {
-            throw new UnsupportedConfigException('This config has no "listen" line, so it cannot be made the default site.');
+            if ($on) {
+                throw new UnsupportedConfigException('This config has no "listen" line, so it cannot be made the default site.');
+            }
+            return $conf;   // nothing to clear - leave a listen-less (hand-written) file untouched
         }
         usort($targets, static fn($a, $b) => $b['valueStart'] <=> $a['valueStart']);   // back to front keeps offsets valid
         foreach ($targets as $s) {
