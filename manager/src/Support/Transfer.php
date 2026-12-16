@@ -15,8 +15,9 @@
 
 /**
  * File: manager/src/Support/Transfer.php
- * Purpose: Export the whole manager setup to a single portable .json file and read one
- *          back, so a complete setup can be moved to another computer.
+ * Purpose: Export the whole manager setup to a single portable .xml file and read one
+ *          back (also the .json files of older versions), so a complete setup can be moved
+ *          to another computer.
  * The bundle carries everything nginx and the UI need:
  *   - settings   data/settings.json (installed PHP versions + ports, Manager PHP,
  *                extra project folders, the default/starred site)
@@ -45,6 +46,9 @@ final class Transfer
 {
     /** Bundle format version - bumped only on an incompatible change. */
     public const FORMAT = 1;
+
+    /** Root element of the XML backup file. */
+    private const XML_ROOT = 'nginx-manager-backup';
 
     /** Certificate/key files are tiny; anything larger than this under ssl/ is skipped. */
     private const MAX_SSL_FILE = 524288;   // 512 KB
@@ -77,14 +81,33 @@ final class Transfer
     }
 
     /**
-     * Decodes and checks an uploaded bundle. Throws RuntimeException with a message meant
-     * for the user when the file is not a bundle this manager wrote.
+     * The bundle as the XML backup file. Lossless: every value carries its type
+     * (map, list, bool, int, float, null; strings have none), keys that are not valid
+     * element names become <entry key="...">, and text XML cannot hold (control bytes,
+     * invalid UTF-8) is stored as base64.
      */
-    public static function parse(string $json): array
+    public static function toXml(array $bundle): string
     {
-        $data = json_decode($json, true);
+        $doc = new \DOMDocument('1.0', 'UTF-8');
+        $doc->formatOutput = true;
+        $root = $doc->createElement(self::XML_ROOT);
+        $doc->appendChild($root);
+        self::fillXml($doc, $root, $bundle);
+        return (string) $doc->saveXML();
+    }
+
+    /**
+     * Decodes and checks an uploaded bundle (the XML file, or a .json file from older
+     * versions). Throws RuntimeException with a message meant for the user when the file
+     * is not a bundle this manager wrote.
+     */
+    public static function parse(string $text): array
+    {
+        $data = str_starts_with(ltrim($text, "\xEF\xBB\xBF \t\r\n"), '<')
+            ? self::fromXml($text)
+            : json_decode($text, true);
         if (!is_array($data)) {
-            throw new RuntimeException('This is not a valid backup file (could not read the JSON).');
+            throw new RuntimeException('This is not a valid backup file (could not read it).');
         }
         $app = $data['manifest']['app'] ?? null;
         if ($app !== 'nginx-manager-2.0') {
@@ -205,6 +228,104 @@ final class Transfer
         }
         ksort($out);
         return $out;
+    }
+
+    private static function fillXml(\DOMDocument $doc, \DOMElement $el, array $value): void
+    {
+        $isList = array_is_list($value);
+        $el->setAttribute('type', $isList ? 'list' : 'map');
+        foreach ($value as $key => $item) {
+            $key = (string) $key;
+            if ($isList) {
+                $child = $doc->createElement('item');
+            } elseif (preg_match('/^[A-Za-z_][A-Za-z0-9_.-]*$/', $key) && !preg_match('/^xml/i', $key) && $key !== 'entry') {
+                $child = $doc->createElement($key);
+            } else {
+                $child = $doc->createElement('entry');
+                $child->setAttribute('key', self::xmlSafe($key) ? $key : base64_encode($key));
+                if (!self::xmlSafe($key)) {
+                    $child->setAttribute('keyEncoding', 'base64');
+                }
+            }
+            $el->appendChild($child);
+            if (is_array($item)) {
+                self::fillXml($doc, $child, $item);
+            } elseif (is_bool($item)) {
+                $child->setAttribute('type', 'bool');
+                $child->appendChild($doc->createTextNode($item ? 'true' : 'false'));
+            } elseif (is_int($item) || is_float($item)) {
+                $child->setAttribute('type', is_int($item) ? 'int' : 'float');
+                $child->appendChild($doc->createTextNode(is_int($item) ? (string) $item : var_export($item, true)));
+            } elseif ($item === null) {
+                $child->setAttribute('type', 'null');
+            } else {
+                $s = (string) $item;
+                if (self::xmlSafe($s)) {
+                    $child->appendChild($doc->createTextNode($s));
+                } else {
+                    $child->setAttribute('type', 'base64');
+                    $child->appendChild($doc->createTextNode(base64_encode($s)));
+                }
+            }
+        }
+    }
+
+    private static function fromXml(string $xml): ?array
+    {
+        $doc = new \DOMDocument();
+        $prev = libxml_use_internal_errors(true);
+        // LIBXML_NONET: never fetch anything; a DOCTYPE (entities) is refused outright below.
+        $ok = $doc->loadXML($xml, LIBXML_NONET | LIBXML_COMPACT);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prev);
+        $root = $ok ? $doc->documentElement : null;
+        if (!$root instanceof \DOMElement || $doc->doctype !== null || $root->tagName !== self::XML_ROOT) {
+            return null;
+        }
+        $value = self::readXml($root);
+        return is_array($value) ? $value : null;
+    }
+
+    private static function readXml(\DOMElement $el): mixed
+    {
+        $type = $el->getAttribute('type');
+        if ($type === 'map' || $type === 'list') {
+            $out = [];
+            foreach ($el->childNodes as $child) {
+                if (!$child instanceof \DOMElement) {
+                    continue;
+                }
+                $value = self::readXml($child);
+                if ($type === 'list') {
+                    $out[] = $value;
+                    continue;
+                }
+                $key = $child->tagName;
+                if ($key === 'entry' && $child->hasAttribute('key')) {
+                    $key = $child->getAttribute('key');
+                    if ($child->getAttribute('keyEncoding') === 'base64') {
+                        $key = (string) base64_decode($key, true);
+                    }
+                }
+                $out[$key] = $value;
+            }
+            return $out;
+        }
+        $text = $el->textContent;
+        return match ($type) {
+            'bool'   => $text === 'true',
+            'int'    => (int) $text,
+            'float'  => (float) $text,
+            'null'   => null,
+            'base64' => (string) base64_decode($text, true),
+            default  => $text,
+        };
+    }
+
+    /** Text XML 1.0 can carry unchanged: valid UTF-8 without control characters (tab/CR/LF are fine). */
+    private static function xmlSafe(string $s): bool
+    {
+        return preg_match('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', $s) === 0;
     }
 
     /** A relative path that stays inside ssl/ (no absolute path, no "..", no drive letter). */

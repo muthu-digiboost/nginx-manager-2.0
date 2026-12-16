@@ -104,7 +104,7 @@ hand-editing nginx or php.ini files. Works with Laravel, Symfony, CodeIgniter an
   macOS: Homebrew).
 - **Settings** - project folders, extra PATH folders for PHP, OpenSSL location,
   time zone - all from the browser. **Backup & transfer**: export the whole setup
-  (sites, groups, PHP versions, folders, certificates) to one file and import it on
+  (sites, groups, PHP versions, folders, certificates) to one `.xml` file and import it on
   another computer (tested with `nginx -t` before it is kept).
 - **Background jobs** - long tasks (installs, updates, restarts) run detached with a
   live log; the page reconnects even when the manager's own PHP restarts.

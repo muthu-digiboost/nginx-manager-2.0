@@ -193,16 +193,15 @@ final class SettingsController
 
     // -- Backup & transfer ----------------------------------------------------------------
 
-    /** Downloads the whole setup (sites, groups, PHP versions, folders, certificates) as one .json file. */
+    /** Downloads the whole setup (sites, groups, PHP versions, folders, certificates) as one .xml file. */
     public function export(Request $request): Response
     {
-        $bundle = Transfer::export($this->app->settings(), $this->app->sites());
-        $json = json_encode($bundle, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR) ?: '{}';
-        $name = 'nginx-manager-backup-' . date('Ymd-His') . '.json';
-        return new Response($json, 200, [
-            'Content-Type'        => 'application/json; charset=UTF-8',
+        $xml = Transfer::toXml(Transfer::export($this->app->settings(), $this->app->sites()));
+        $name = 'nginx-manager-backup-' . date('Ymd-His') . '.xml';
+        return new Response($xml, 200, [
+            'Content-Type'        => 'application/xml; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="' . $name . '"',
-            'Content-Length'      => (string) strlen($json),
+            'Content-Length'      => (string) strlen($xml),
             'Cache-Control'       => 'no-store',
         ]);
     }

@@ -87,6 +87,36 @@ test('a bundle round-trips through parse / siteFiles / writeSslFiles', function 
     assertSame('CERT-BYTES', file_get_contents($fresh . '/ssl/api.example.test/ssl.crt/server.crt'));
 });
 
+test('the export file is XML and reads back exactly (types, lists, CRLF, odd keys)', function () {
+    [, $repo] = transferFixture();
+    $bundle = Transfer::export(Settings::load(), $repo);
+    $bundle['settings']['extra'] = ['flag' => false, 'n' => 3, 'f' => 1.5, 'none' => null, 'empty' => [], 'ver' => '8.5',
+        'text' => "a\r\nb <c> & \"d\" ]]>", '7' => 'numeric key', 'entry' => 'literal key'];
+    $xml = Transfer::toXml($bundle);
+
+    assertTrue(str_starts_with($xml, '<?xml'));
+    assertContains('<nginx-manager-backup', $xml);
+    assertSame($bundle, Transfer::parse($xml));
+});
+
+test('the XML keeps text that XML itself cannot hold (control bytes, invalid UTF-8)', function () {
+    $bundle = ['manifest' => ['app' => 'nginx-manager-2.0', 'format' => 1], 'sites' => [], 'odd' => "x\x01y", 'bin' => "\xff\xfe"];
+    assertSame($bundle, Transfer::parse(Transfer::toXml($bundle)));
+});
+
+test('parse refuses XML with a DOCTYPE (no entity tricks)', function () {
+    $evil = '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///c:/windows/win.ini">]>'
+          . '<nginx-manager-backup type="map"><manifest type="map"><app>&e;</app></manifest></nginx-manager-backup>';
+    assertThrows(RuntimeException::class, fn() => Transfer::parse($evil), 'not a valid backup');
+    assertThrows(RuntimeException::class, fn() => Transfer::parse('<broken'), 'not a valid backup');
+});
+
+test('older .json backups can still be imported', function () {
+    [, $repo] = transferFixture();
+    $bundle = Transfer::export(Settings::load(), $repo);
+    assertSame($bundle['sites'], Transfer::parse((string) json_encode($bundle))['sites']);
+});
+
 test('disabled sites keep their state and get the .conf.disabled name', function () {
     assertSame(['s.example.test.conf.disabled'], array_keys(Transfer::siteFiles([
         'sites' => [['id' => 's.example.test', 'enabled' => false, 'content' => "server { listen 80; }\n"]],

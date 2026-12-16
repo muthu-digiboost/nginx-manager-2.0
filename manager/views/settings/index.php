@@ -231,16 +231,16 @@ $exists = static fn(string $p): bool => $p !== '' && is_dir($p);
             <div class="backup-grid">
                 <div>
                     <h3 class="backup-head">Export</h3>
-                    <p class="description">Downloads one <code>.json</code> file with <strong>every site, group, PHP version, project folder and certificate</strong>. Keep it safe - it contains your certificate private keys.</p>
+                    <p class="description">Downloads one <code>.xml</code> file with <strong>every site, group, PHP version, project folder and certificate</strong>. Keep it safe - it contains your certificate private keys.</p>
                     <a class="btn" href="/settings/export" download>Export everything</a>
                 </div>
                 <div>
                     <h3 class="backup-head">Import</h3>
-                    <p class="description">Loads a backup file and makes this computer match it. nginx is tested first, so a bad file changes nothing.</p>
+                    <p class="description">Loads a backup file (<code>.xml</code>; older <code>.json</code> backups work too) and makes this computer match it. nginx is tested first, so a bad file changes nothing.</p>
                     <label class="muted small" for="import_projects_dir" style="display: block; margin-bottom: 4px">Main projects folder on this computer <span class="muted">(optional)</span></label>
                     <input type="text" id="import_projects_dir" name="import_projects_dir" placeholder="e.g. <?= e(($folders[0]['path'] ?? '') ?: 'D:/projects') ?> - empty keeps the backup's" form="nm-import-form" style="max-width: 320px; margin-bottom: 10px">
                     <div class="row" style="flex-wrap: nowrap; gap: 8px">
-                        <input type="file" name="bundle" accept="application/json,.json" form="nm-import-form" aria-label="Backup file" required>
+                        <input type="file" name="bundle" accept=".xml,application/xml,text/xml,.json,application/json" form="nm-import-form" aria-label="Backup file" required>
                         <button type="submit" class="btn btn-danger" form="nm-import-form">Import &amp; replace</button>
                     </div>
                     <p class="description"><strong>Replaces all current sites, groups and settings.</strong> Afterwards, install the PHP versions on <a href="/php">PHP Versions</a> and make sure the project folders above exist on this computer.</p>
