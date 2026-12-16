@@ -730,3 +730,9 @@ a.chip:hover { border-color: var(--primary); color: var(--primary); text-decorat
 .backup-head { font-size: 13px; font-weight: 600; color: var(--text-strong); margin: 0 0 6px; }
 .backup-grid input[type=file] { max-width: 320px; }
 @media (max-width: 720px) { .backup-grid { grid-template-columns: 1fr; } }
+
+.remote-ips { list-style: none; margin: 4px 0 2px; padding: 0; }
+.remote-ips li { padding: 3px 0; }
+.remote-steps { margin: 4px 0 14px; padding-left: 20px; color: var(--text); line-height: 1.6; }
+.remote-steps li { margin: 3px 0; }
+.remote-warn { margin: 0; padding: 10px 12px; border-radius: 4px; background: #fcf9e8; border: 1px solid #f0d866; color: #6b5600; font-size: 12.5px; line-height: 1.5; }

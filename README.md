@@ -337,12 +337,14 @@ merge from another branch:
 | **SSL Certificates** | Create / renew / trust / delete certificates; switch a site to HTTPS. |
 | **PHP Versions** | Updates, installed versions (start/stop/restart, Auto-start, ★ Dashboard), Manager PHP, Add PHP Version. |
 | **PHP Extensions** | Pick a PHP version, tick extensions, Save; install new ones from PECL. |
-| **Settings** | Project folders, PHP PATH folders, default PHP build (TS/NTS), OpenSSL, time zone, and *Backup & transfer* (export / import the whole setup). |
+| **Settings** | Project folders, PHP PATH folders, default PHP build (TS/NTS), OpenSSL, time zone, *Remote access* (this PC's address + port-forward steps), and *Backup & transfer* (export / import the whole setup). |
 
 **Default site (★)** - star one site on the **Sites** page to make it nginx's default server:
 it answers any request that reaches the machine by a name no site claims - most usefully the
 computer's own IP address, so opening `http://192.168.x.x` from a phone or another PC on the
 same Wi-Fi lands on that site. Click the star again to clear it. Only one site can be the default.
+**Settings → Remote access** shows this computer's detected address(es) and the exact
+router port-forward steps for reaching a site from outside your network.
 
 **Auto-start** - only versions switched on (plus the PHP the manager itself runs on) start
 with the server. Others stay stopped until you click *Start*, so only what you need uses memory.

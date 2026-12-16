@@ -16,8 +16,13 @@
 /* View: settings/index | Settings with a section menu on the left and a sticky Save bar.
    Data: $folders (list of {name, var, path, main}), $usage (var => sites), $extraPath (list),
          $openssl (setting), $opensslFound (?string), $ts, $timezone, $zones, $system (label => value),
-         $desktopApp (?string: the app's version when shown inside the desktop app) */
+         $desktopApp (?string: the app's version when shown inside the desktop app),
+         $lanIps (list<string>), $httpPort, $httpsPort (int), $defaultDomain (?string) - Remote access */
 $desktopApp = $desktopApp ?? null;
+$lanIps = $lanIps ?? [];
+$httpPort = $httpPort ?? 80;
+$httpsPort = $httpsPort ?? 443;
+$defaultDomain = $defaultDomain ?? null;
 $exists = static fn(string $p): bool => $p !== '' && is_dir($p);
 ?>
 <form method="post" action="/settings" class="settings-layout">
@@ -28,6 +33,7 @@ $exists = static fn(string $p): bool => $p !== '' && is_dir($p);
         <a href="#php">PHP</a>
         <a href="#certificates">Certificates</a>
         <a href="#system">System</a>
+        <a href="#remote">Remote access</a>
         <a href="#backup">Backup &amp; transfer</a>
         <?php if ($desktopApp !== null): ?><a href="#desktop-app">Desktop app</a><?php endif; ?>
     </nav>
@@ -175,6 +181,47 @@ $exists = static fn(string $p): bool => $p !== '' && is_dir($p);
                     <tr><td class="muted" style="width: 200px"><?= e($label) ?></td><td class="mono"><?= e($value) ?></td></tr>
                 <?php endforeach; ?>
             </table>
+        </section>
+
+        <!-- Remote access ------------------------------------------------------------- -->
+        <?php
+        $remoteUrl = static function (string $ip, int $port, bool $https): string {
+            return ($https ? 'https' : 'http') . '://' . $ip . ($port === ($https ? 443 : 80) ? '' : ':' . $port);
+        };
+        ?>
+        <section class="card" id="remote">
+            <h2 class="card-title">Remote access <span class="muted">reach a site from another device</span></h2>
+
+            <h3 class="backup-head">This computer's address</h3>
+            <?php if (!empty($lanIps)): ?>
+                <p class="description">On the same Wi-Fi / network, open one of these from a phone or another PC:</p>
+                <ul class="remote-ips">
+                    <?php foreach ($lanIps as $ip): ?>
+                        <li>
+                            <a class="mono" href="<?= e($remoteUrl($ip, $httpPort, false)) ?>" target="_blank" rel="noopener"><?= e($remoteUrl($ip, $httpPort, false)) ?></a>
+                            <span class="muted small">· HTTPS <span class="mono"><?= e($remoteUrl($ip, $httpsPort, true)) ?></span></span>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php else: ?>
+                <p class="description">No network address detected - connect to a network, or read it with <span class="mono">ipconfig</span> / <span class="mono">ip addr</span>.</p>
+            <?php endif; ?>
+
+            <?php if (!empty($defaultDomain)): ?>
+                <p class="description">A request that arrives by IP address is served by your default site <span class="tag tag-default">★ <?= e($defaultDomain) ?></span>. Change it with the star on the <a href="/sites">Sites</a> page.</p>
+            <?php else: ?>
+                <p class="description"><strong>Tip:</strong> star a site on the <a href="/sites">Sites</a> page to choose which one answers when the server is reached by its IP address.</p>
+            <?php endif; ?>
+
+            <h3 class="backup-head" style="margin-top: 16px">From anywhere on the internet</h3>
+            <p class="description">The manager can't set this up for you - it's done in your Wi-Fi router. To reach this computer from outside your network:</p>
+            <ol class="remote-steps">
+                <li>Give this computer a <strong>fixed local IP</strong> (a DHCP reservation in the router), so the address above doesn't change.</li>
+                <li>In the router, add a <strong>port forward</strong>: external port <span class="mono"><?= (int) $httpPort ?></span><?php if ($httpsPort): ?> and <span class="mono"><?= (int) $httpsPort ?></span> (HTTPS)<?php endif; ?> → this computer's local IP, same port.</li>
+                <li>Open <span class="mono">http://&lt;your public IP&gt;<?= $httpPort === 80 ? '' : ':' . (int) $httpPort ?></span> from outside. If your public IP changes, set up a <strong>DDNS</strong> name in the router.</li>
+                <li>Keep this computer on and nginx running.</li>
+            </ol>
+            <p class="remote-warn"><strong>Security:</strong> this is an Administrator-level development server, and sites send <span class="mono">Access-Control-Allow-Origin: *</span>. Exposing it to the public internet is risky - prefer a VPN, or open the ports only for short tests. The manager's own admin pages are never exposed (they listen on <span class="mono">127.0.0.1</span> only).</p>
         </section>
 
         <!-- Backup & transfer -------------------------------------------------------- -->

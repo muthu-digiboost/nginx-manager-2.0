@@ -63,9 +63,16 @@ final class SettingsController
         }
         $nginxV = $this->app->shell()->run([\NginxManager\Support\Platform::nginxBinary(), '-v'], Paths::base(), 10)->output;
 
+        $defaultId = (string) $this->app->settings()->get('defaultSite', '');
+        $defaultDomain = $defaultId !== '' ? ($this->app->sites()->find($defaultId)?->domain() ?? $defaultId) : null;
+
         return Response::html(View::render('settings/index', [
             'title'     => 'Settings',
             'folders'   => $folders,
+            'lanIps'    => \NginxManager\Support\NetworkInfo::lanAddresses(),
+            'httpPort'  => Env::int('NGINX_HTTP_PORT', 80),
+            'httpsPort' => Env::int('NGINX_HTTPS_PORT', 443),
+            'defaultDomain' => $defaultDomain,
             'usage'     => $this->rootUsage(),
             'extraPath' => array_values(array_filter(explode(';', (string) Env::get('PHP_EXTRA_PATH', '')))),
             'openssl'   => (string) Env::get('OPENSSL_BIN', ''),
