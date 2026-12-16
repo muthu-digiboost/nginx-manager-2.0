@@ -15,7 +15,8 @@
 
 /* View: sites/partials/fields | Shared form rows for the project folder, PHP version and group
    (used by "Add New Site" and the site details form).
-   Data: $roots (var => folder), $phpList (installed PHP), $groups, $selRootVar, $selRootPath, $selPhp, $selGroup */
+   Data: $roots (var => folder), $phpList (installed PHP), $groups, $selRootVar, $selRootPath, $selPhp, $selGroup
+   Optional: $showPort (bool), $portValue (string: set only when a custom port is in use), $portPlaceholder */
 ?>
 <tr>
     <th><label for="root_path">Project folder</label></th>
@@ -66,3 +67,12 @@
         <input type="text" name="group_new" placeholder="New group name" maxlength="40" style="max-width: 220px">
     </td>
 </tr>
+<?php if ($showPort ?? false): ?>
+<tr>
+    <th><label for="port">Port <span class="muted">optional</span></label></th>
+    <td>
+        <input type="number" id="port" name="port" value="<?= e($portValue ?? '') ?>" min="1" max="65535" placeholder="<?= e($portPlaceholder ?? '80') ?>" style="max-width: 160px">
+        <p class="description" style="margin: 4px 0 0">Leave empty for the standard port (80, or 443 with HTTPS). Set a unique port <strong>only</strong> to reach this site through router port-forwarding (e.g. forward external <span class="mono">8081</span> → this computer <span class="mono">8081</span>).</p>
+    </td>
+</tr>
+<?php endif; ?>

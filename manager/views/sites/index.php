@@ -90,7 +90,8 @@ $initials = static function (string $name): string {
                     <?php
                     $p = $site->parsed;
                     $phpEntry = $php[$p->upstream ?? ''] ?? null;
-                    $url = ($p->ssl ? 'https://' : 'http://') . $site->domain();
+                    $stdPort = $p->ssl ? 443 : 80;
+                    $url = ($p->ssl ? 'https://' : 'http://') . $site->domain() . ($p->port !== null && $p->port !== $stdPort ? ':' . $p->port : '');
                     $id = rawurlencode($site->id);
                     ?>
                     <div class="site-row <?= $site->enabled ? '' : 'is-disabled' ?>"
@@ -115,6 +116,9 @@ $initials = static function (string $name): string {
                                 <span class="ssl-pill" title="HTTPS"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>HTTPS</span>
                             <?php else: ?>
                                 <span class="ssl-pill off" title="HTTP only">HTTP</span>
+                            <?php endif; ?>
+                            <?php if ($p->port !== null && $p->port !== $stdPort): ?>
+                                <span class="tag tag-info" title="Custom listen port (for port-forwarding)">:<?= (int) $p->port ?></span>
                             <?php endif; ?>
                         </div>
                         <div class="site-actions">

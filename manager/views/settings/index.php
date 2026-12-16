@@ -221,6 +221,7 @@ $exists = static fn(string $p): bool => $p !== '' && is_dir($p);
                 <li>Open <span class="mono">http://&lt;your public IP&gt;<?= $httpPort === 80 ? '' : ':' . (int) $httpPort ?></span> from outside. If your public IP changes, set up a <strong>DDNS</strong> name in the router.</li>
                 <li>Keep this computer on and nginx running.</li>
             </ol>
+            <p class="description">To expose <strong>several sites</strong> at once, give each its own <strong>Port</strong> on its site page and forward each port separately (external <span class="mono">8081</span> → <span class="mono">8081</span>, <span class="mono">8082</span> → <span class="mono">8082</span>, …). Each port then serves exactly that site, even when reached by IP.</p>
             <p class="remote-warn"><strong>Security:</strong> this is an Administrator-level development server, and sites send <span class="mono">Access-Control-Allow-Origin: *</span>. Exposing it to the public internet is risky - prefer a VPN, or open the ports only for short tests. The manager's own admin pages are never exposed (they listen on <span class="mono">127.0.0.1</span> only).</p>
         </section>
 

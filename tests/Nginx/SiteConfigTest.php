@@ -272,3 +272,58 @@ test('setDefaultServer throws only when ASKED to flag a config with no listen li
     // clearing such a file is harmless (it cannot carry the flag) - leave it untouched
     assertSame("# just a comment\n", SiteConfigEditor::setDefaultServer("# just a comment\n", false));
 });
+
+// -- Listen port (per-site port for router port-forwarding) ----------------------
+
+test('builder: default port stays 80 / 443 and parser reads it', function () {
+    assertContains('listen       80;', SiteConfigBuilder::build(httpSpec('laravel')));
+    assertSame(80, SiteConfigParser::parse(SiteConfigBuilder::build(httpSpec()))->port);
+});
+
+test('builder: a custom HTTP port is written and has no redirect block', function () {
+    $spec = new SiteSpec('p.example.test', [], '$projects_dir/p', '8.3', 'php83', 'general', false, null, null, 8081);
+    $conf = SiteConfigBuilder::build($spec);
+    assertContains('listen       8081;', $conf);
+    $p = SiteConfigParser::parse($conf);
+    assertSame(8081, $p->port);
+    assertTrue(!$p->ssl);
+    assertTrue(!$p->hasRedirectBlock);
+});
+
+test('builder: a custom HTTPS port keeps ssl but drops the 80->443 redirect block', function () {
+    $spec = new SiteSpec('s.example.test', [], '$projects_dir/s', '8.3', 'php83', 'general', true, '../ssl/s/c.crt', '../ssl/s/c.key', 8443);
+    $conf = SiteConfigBuilder::build($spec);
+    assertContains('listen       8443 ssl;', $conf);
+    $p = SiteConfigParser::parse($conf);
+    assertSame(8443, $p->port);
+    assertTrue($p->ssl);
+    assertTrue(!$p->hasRedirectBlock);
+});
+
+test('editor changes the listen port, keeping ssl and other bytes', function () {
+    $ssl = fixture('sites/api.example.test.conf');
+    $out = SiteConfigEditor::apply($ssl, ['listenPort' => 8443]);
+    assertContains('listen       8443 ssl;', $out);
+    assertSame(8443, SiteConfigParser::parse($out)->port);
+    assertTrue(SiteConfigParser::parse($out)->ssl);
+    // the HTTP->HTTPS redirect block's own "listen 80" is left alone
+    assertContains('listen      80;', $out);
+    // root and upstream untouched
+    assertContains('root  $projects_dir/demo/api/public;', $out);
+    assertContains('fastcgi_pass   php83;', $out);
+});
+
+test('editor keeps the default_server flag when the port changes', function () {
+    $conf = SiteConfigEditor::setDefaultServer(SiteConfigBuilder::build(httpSpec('laravel')), true);
+    $out = SiteConfigEditor::apply($conf, ['listenPort' => 9090]);
+    assertContains('9090 default_server;', $out);
+});
+
+test('editor rejects an out-of-range port', function () {
+    assertThrows(InvalidArgumentException::class, fn() => SiteConfigEditor::apply(httpConf(), ['listenPort' => 70000]));
+});
+
+function httpConf(): string
+{
+    return SiteConfigBuilder::build(httpSpec('general'));
+}

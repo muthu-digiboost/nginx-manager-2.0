@@ -75,6 +75,7 @@ CONF;
         $label = self::logLabel($s->domain);
         $names = implode(' ', array_merge([$s->domain], $s->aliases));
         $mode = $s->ssl ? 'SSL enabled' : 'HTTP only';
+        $port = $s->port ?: ($s->ssl ? 443 : 80);   // 0 => the standard port
 
         $out  = "# ──────────────────────────────────────────────\n";
         $out .= "#  {$s->domain} → PHP {$s->phpId} ({$mode})\n";
@@ -82,7 +83,7 @@ CONF;
         $out .= "#  Managed by Nginx Manager 2.0 (Sites page) - hand edits are kept.\n";
         $out .= "# ──────────────────────────────────────────────\n";
         $out .= "server {\n";
-        $out .= '    listen       ' . ($s->ssl ? '443 ssl' : '80') . ";\n";
+        $out .= '    listen       ' . $port . ($s->ssl ? ' ssl' : '') . ";\n";
         $out .= "    server_name  {$names};\n";
         if ($s->ssl) {
             $out .= "\n    ssl_certificate      {$s->certPath};\n";
@@ -104,7 +105,9 @@ CONF;
         $out .= "    error_log   logs/{$label}-error.log;\n";
         $out .= "    access_log  logs/{$label}-access.log;\n";
         $out .= "}\n";
-        if ($s->ssl) {
+        // The HTTP->HTTPS redirect only makes sense for a standard 443 site (it listens on 80 and
+        // sends browsers to https://<host>). A site on a custom HTTPS port is served directly.
+        if ($s->ssl && $port === 443) {
             $out .= "\n" . self::redirectBlock($names);
         }
         return $out;

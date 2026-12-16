@@ -54,6 +54,7 @@ $fwIcons = [
                     'roots' => $roots, 'phpList' => $phpList, 'groups' => $groups,
                     'selRootVar' => $o('root_var', 'projects_dir'), 'selRootPath' => $o('root_path'),
                     'selPhp' => $o('php', $defaultPhp), 'selGroup' => $o('group'),
+                    'showPort' => true, 'portValue' => $o('port'), 'portPlaceholder' => '80 (default)',
                 ]) ?>
             </table>
             <div class="field" style="margin-top: 6px">
@@ -111,7 +112,10 @@ $fwIcons = [
     function selText(name) { var el = f.elements[name]; return el && el.selectedIndex >= 0 ? el.options[el.selectedIndex].text.trim() : ''; }
     function update() {
         var https = document.getElementById('opt-ssl').checked;
-        document.getElementById('sum-url').textContent = (https ? 'https://' : 'http://') + (val('domain') || 'myapp.test');
+        var port = val('port');
+        var std = https ? '443' : '80';
+        var suffix = (port && port !== std) ? ':' + port : '';
+        document.getElementById('sum-url').textContent = (https ? 'https://' : 'http://') + (val('domain') || 'myapp.test') + suffix;
         var base = selText('root_var'), path = val('root_path');
         document.getElementById('sum-root').textContent = base ? base + path : '—';
         document.getElementById('sum-php').textContent = selText('php') || '—';

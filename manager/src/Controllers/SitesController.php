@@ -49,6 +49,7 @@ use NginxManager\Nginx\SiteConfigEditor;
 use NginxManager\Nginx\SiteRepository;
 use NginxManager\Nginx\SiteSpec;
 use NginxManager\Nginx\UnsupportedConfigException;
+use NginxManager\Support\Env;
 use NginxManager\Support\Paths;
 use NginxManager\Support\Validator;
 use NginxManager\Support\View;
@@ -115,8 +116,9 @@ final class SitesController
                 throw new InvalidArgumentException("No certificate for $domain yet - create it on the SSL Certificates page first, or add the site without HTTPS.");
             }
             $groupId = $this->groupFromRequest($request);
+            $port = $this->portFromRequest($request);
 
-            $result = $this->app->sites()->create(new SiteSpec($domain, $aliases, $root, $php['id'], $php['upstream'], $framework, $ssl, $ssl ? $cert : null, $ssl ? $key : null));
+            $result = $this->app->sites()->create(new SiteSpec($domain, $aliases, $root, $php['id'], $php['upstream'], $framework, $ssl, $ssl ? $cert : null, $ssl ? $key : null, $port));
             if (!$result->ok()) {
                 Flash::add('error', 'nginx rejected the new configuration - nothing was saved.', $result->output);
                 return $this->backToForm($old);
@@ -202,6 +204,12 @@ final class SitesController
                 if ($ssl) {
                     [$changes['certPath'], $changes['keyPath']] = [$cert, $key];
                 }
+            }
+            // Listen port: 0 (empty field) means the standard port for the resulting scheme.
+            $wantPort = $this->portFromRequest($request) ?: ($ssl ? 443 : 80);
+            $currentPort = $site->parsed->port ?? ($site->parsed->ssl ? 443 : 80);
+            if ($wantPort !== $currentPort) {
+                $changes['listenPort'] = $wantPort;
             }
             $content = $changes ? SiteConfigEditor::apply($this->app->sites()->read($site->id), $changes) : null;
             $groupId = $this->groupFromRequest($request);
@@ -464,6 +472,23 @@ final class SitesController
             throw new InvalidArgumentException('Choose a PHP version.');
         }
         return $php;
+    }
+
+    /** Listen port from the form: 0 for an empty field (= the standard port), else a validated 1-65535. */
+    private function portFromRequest(Request $request): int
+    {
+        $raw = $request->postString('port');
+        if ($raw === '') {
+            return 0;
+        }
+        if (!preg_match('/^\d{1,5}$/', $raw) || (int) $raw < 1 || (int) $raw > 65535) {
+            throw new InvalidArgumentException('Port must be a number between 1 and 65535, or empty for the default.');
+        }
+        $port = (int) $raw;
+        if ($port === Env::int('MANAGER_PORT', 8080)) {
+            throw new InvalidArgumentException("Port $port is used by the manager itself - choose another port.");
+        }
+        return $port;
     }
 
     private function groupFromRequest(Request $request): ?string

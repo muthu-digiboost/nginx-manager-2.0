@@ -46,11 +46,19 @@ final class SiteConfigParser
         $firstWord = static fn(?string $v): ?string => $v === null ? null : (preg_split('/\s+/', $v)[0] ?? null);
 
         $ssl = false;
+        $port = null;
         if ($main !== null) {
             foreach ($doc->statements($main, 'listen') as $listen) {
                 if (preg_match('/(^|\s)ssl(\s|$)/', $listen['value'])) {
                     $ssl = true;
                 }
+            }
+            // port = the number in the first "listen" of the main block (handles "80", "443 ssl",
+            // "8081 ssl default_server", "127.0.0.1:8080")
+            $firstListen = $doc->statements($main, 'listen')[0]['value'] ?? '';
+            $firstToken = preg_split('/\s+/', trim($firstListen))[0] ?? '';
+            if (preg_match('/(\d+)$/', $firstToken, $pm)) {
+                $port = (int) $pm[1];
             }
         }
 
@@ -74,6 +82,7 @@ final class SiteConfigParser
             root: $first('root'),
             upstream: $first('fastcgi_pass', false),
             ssl: $ssl,
+            port: $port,
             certPath: $first('ssl_certificate'),
             keyPath: $first('ssl_certificate_key'),
             framework: $framework,

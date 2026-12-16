@@ -31,7 +31,9 @@ if (preg_match('~^\$(projects_dir(?:_[a-z0-9]+)?)(?:/(.*))?$~', (string) $p->roo
     [$selVar, $selPath] = [$m[1], $m[2] ?? ''];
 }
 $draft = $_SESSION['_draft'][$site->id] ?? null;
-$url = ($p->ssl ? 'https://' : 'http://') . $site->domain();
+$defPort = $p->ssl ? 443 : 80;
+$portValue = ($p->port !== null && $p->port !== $defPort) ? (string) $p->port : '';
+$url = ($p->ssl ? 'https://' : 'http://') . $site->domain() . ($p->port !== null && $p->port !== $defPort ? ':' . $p->port : '');
 ?>
 <section class="site-hero <?= $site->enabled ? '' : 'is-disabled' ?>">
     <span class="site-badge lg" style="--c: var(--primary)"><?= e(mb_strtoupper(mb_substr($site->domain(), 0, 1))) ?></span>
@@ -86,6 +88,7 @@ $url = ($p->ssl ? 'https://' : 'http://') . $site->domain();
                         'roots' => $roots, 'phpList' => $phpList, 'groups' => $groups,
                         'selRootVar' => $selVar, 'selRootPath' => $selPath, 'selPhp' => $selPhp, 'selGroup' => (string) $groupId,
                         'keepPhpOption' => $selPhp === '',   // static/proxied site or PHP not installed here
+                        'showPort' => true, 'portValue' => $portValue, 'portPlaceholder' => (string) $defPort,
                     ]) ?>
                     <tr>
                         <th>HTTPS</th>

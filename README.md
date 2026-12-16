@@ -85,6 +85,8 @@ hand-editing nginx or php.ini files. Works with Laravel, Symfony, CodeIgniter an
   rejects it, so a mistake can never take the other sites down.
   **Star one site as the default** - it answers when the machine is reached by its IP
   address (e.g. from a phone on the same Wi-Fi) or by any unclaimed host name.
+  **Optional per-site port** - leave it empty for the standard 80/443, or give a site its
+  own port to expose several sites at once through router port-forwarding (one port each).
 - **Groups** - organise sites per client, product or team (name + colour).
 - **SSL Certificates** - create self-signed certificates (domain, `*.domain`,
   `localhost` + extras), trust them on the computer (Windows trust store / macOS keychain)

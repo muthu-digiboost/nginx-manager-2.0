@@ -68,6 +68,10 @@ final class SiteConfigEditor
                 ? self::sslOn($conf, $changes['certPath'] ?? null, $changes['keyPath'] ?? null)
                 : self::sslOff($conf);
         }
+        // After SSL (which rewrites listen to the standard 443/80), so a chosen port wins.
+        if (array_key_exists('listenPort', $changes)) {
+            $conf = self::setListenPort($conf, (int) $changes['listenPort']);
+        }
         if (array_key_exists('phpLabel', $changes)) {
             $conf = self::setHeader($conf, (string) $changes['phpLabel']);
         }
@@ -112,6 +116,31 @@ final class SiteConfigEditor
     }
 
     // -- individual edits --------------------------------------------------------
+
+    /**
+     * Changes only the port number of the main block's single "listen" line, keeping any flags
+     * on it (ssl, default_server) and any bind address (127.0.0.1:PORT). The site's own
+     * HTTP->HTTPS redirect block, which listens on 80, is left alone on purpose.
+     */
+    private static function setListenPort(string $conf, int $port): string
+    {
+        if ($port < 1 || $port > 65535) {
+            throw new InvalidArgumentException('Port must be between 1 and 65535.');
+        }
+        $doc = new ConfigDocument($conf);
+        $main = self::mainOrFail($doc);
+        $listens = $doc->statements($main, 'listen');
+        if (count($listens) !== 1) {
+            throw new UnsupportedConfigException('Expected exactly one "listen" in the site block to change its port.');
+        }
+        $new = preg_replace_callback('/^\S+/', static function (array $m) use ($port): string {
+            if (preg_match('/^(.*:)(\d+)$/', $m[0], $mm)) {
+                return $mm[1] . $port;       // address:port
+            }
+            return preg_match('/^\d+$/', $m[0]) ? (string) $port : $m[0];   // bare port, else leave it
+        }, $listens[0]['value'], 1) ?? $listens[0]['value'];
+        return self::replaceValue($conf, $listens[0], $new);
+    }
 
     private static function setRoot(string $conf, string $root): string
     {

@@ -32,6 +32,7 @@ final class ParsedSite
         public readonly ?string $root,
         public readonly ?string $upstream,
         public readonly bool $ssl,
+        public readonly ?int $port,
         public readonly ?string $certPath,
         public readonly ?string $keyPath,
         public readonly ?string $framework,

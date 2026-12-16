@@ -20,6 +20,8 @@
  *   - $root is already in nginx form: "$projects_dir/app/public" (see Paths::toProjectRelative)
  *   - $certPath / $keyPath are conf-relative: "../ssl/<domain>/ssl.crt/server.crt"
  *   - $upstream is the PHP upstream name (php83), $phpId the folder id (8.3)
+ *   - $port is the listen port; 0 means "use the standard port" (80, or 443 with SSL). A custom
+ *     port is only for reaching the site through router port-forwarding on its own port.
  */
 
 declare(strict_types=1);
@@ -39,5 +41,6 @@ final class SiteSpec
         public readonly bool $ssl,
         public readonly ?string $certPath,
         public readonly ?string $keyPath,
+        public readonly int $port = 0,
     ) {}
 }
