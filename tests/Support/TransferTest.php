@@ -44,7 +44,7 @@ function transferFixture(): array
     file_put_contents($base . '/ssl/.gitkeep', '');
     JsonStore::write($base . '/data/settings.json', [
         'php'         => ['versions' => [['id' => '8.3', 'port' => 9083, 'upstream' => 'php83', 'version' => '8.3.1']], 'managerVersion' => '8.3'],
-        'projectFolders' => [['name' => 'D', 'path' => 'D:/git']],
+        'projectFolders' => [['name' => 'D', 'path' => 'D:/work']],
         'defaultSite' => 'api.example.test',
     ]);
     JsonStore::write($base . '/data/groups.json', ['groups' => [['id' => 'g1', 'name' => 'Client', 'color' => '#2271b1']], 'assignments' => ['api.example.test' => 'g1']]);

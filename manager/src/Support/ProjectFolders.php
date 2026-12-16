@@ -17,7 +17,7 @@
  * File: manager/src/Support/ProjectFolders.php
  * Purpose: The additional project folders (besides PROJECTS_DIR in .env). They are managed on
  *          the Settings page and stored in data/settings.json as
- *          "projectFolders": [{"name": "D", "path": "D:/git"}, ...]; sites refer to them as
+ *          "projectFolders": [{"name": "D", "path": "D:/projects"}, ...]; sites refer to them as
  *          $projects_dir_<name> (nginx variables written by NginxConfigWriter).
  *          Older installs kept them in .env as PROJECTS_DIR_<NAME> - migrateFromEnv() moves
  *          those once (the variables, and so the sites, stay the same).

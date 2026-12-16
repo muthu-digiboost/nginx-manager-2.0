@@ -25,6 +25,7 @@ use NginxManager\Support\Env;
 use NginxManager\Support\Paths;
 
 test('project roots come from PROJECTS_DIR and PROJECTS_DIR_<X>', function () {
+    Paths::overrideBase(tempDir());   // no data/settings.json: only the .env folders count
     Env::fromArray(['PROJECTS_DIR' => 'Q:\\src\\', 'PROJECTS_DIR_D' => 'R:/git', 'PROJECTS_DIR_E' => '', 'OTHER' => 'x']);
     assertSame(['projects_dir' => 'Q:/src', 'projects_dir_d' => 'R:/git'], Paths::projectRoots());
 });

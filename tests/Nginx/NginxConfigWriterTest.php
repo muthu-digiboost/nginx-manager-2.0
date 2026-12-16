@@ -45,6 +45,7 @@ test('upstreams generated from settings', function () {
 });
 
 test('project root variables generated from .env', function () {
+    Paths::overrideBase(tempDir());   // no data/settings.json: only the .env folders count
     Env::fromArray(['PROJECTS_DIR' => '/tmp/projects', 'PROJECTS_DIR_D' => '/tmp/d']);
     $out = NginxConfigWriter::envMap(Paths::projectRoots());
     assertContains("map \$host \$projects_dir {\n    default \"/tmp/projects\";\n}", $out);
