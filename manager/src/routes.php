@@ -84,6 +84,7 @@ function build_router(App $app): Router
     $r->get('/settings', [$settings, 'index']);
     $r->post('/settings', [$settings, 'save']);
     $r->get('/settings/export', [$settings, 'export']);
+    $r->get('/settings/check-folder', [$settings, 'checkFolder']);
     $r->post('/settings/import', [$settings, 'import']);
 
     // PHP extensions

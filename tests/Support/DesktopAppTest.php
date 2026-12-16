@@ -114,7 +114,7 @@ test('Settings shows the terminal command names (php72, php8510) and works witho
     ], null);
     if (\NginxManager\Support\Platform::isWindows()) {
         assertTrue(str_contains($html, 'value="E:/servers/bin"'));
-        assertTrue(str_contains($html, '<code>php72</code> <code>php8510</code>'));
+        assertTrue(str_contains($html, '<code>php72</code>') && str_contains($html, '<code>php8510</code>'));
         assertTrue(str_contains($html, 'php8510 -v'));
     }
     $empty = \NginxManager\Support\View::render('settings/index', [

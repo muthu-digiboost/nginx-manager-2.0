@@ -77,6 +77,11 @@ final class SettingsController
             'extraPath' => array_values(array_filter(explode(';', (string) Env::get('PHP_EXTRA_PATH', '')))),
             'openssl'   => (string) Env::get('OPENSSL_BIN', ''),
             'cliBinDir' => (string) Env::get('CLI_BIN_DIR', ''),
+            // is that folder on the PATH a new terminal gets? (null = not set)
+            'cliOnPath' => (string) Env::get('CLI_BIN_DIR', '') === '' ? null
+                : self::folderOnPath((string) Env::get('CLI_BIN_DIR', ''), $this->terminalPath(), \NginxManager\Support\Platform::isWindows() ? ';' : ':'),
+            'exportCounts' => $this->exportCounts(),
+            'zoneGroups' => self::zoneGroups(timezone_identifiers_list()),
             // the command names they get: 7.2 -> php72, 8.5.10 -> php8510
             'cliNames'  => array_map(static fn($v) => 'php' . str_replace('.', '', (string) $v['id']), $this->app->phpVersions()->installed()),
             'opensslFound' => $this->detectOpenSsl(),
@@ -331,6 +336,96 @@ final class SettingsController
                 Flash::add('warn', "The project folder \$$var ($path) does not exist on this computer yet - create it or change it under Project folders above.");
             }
         }
+    }
+
+    /** GET /settings/check-folder?path=... - the live "folder found?" hint while typing a path. */
+    public function checkFolder(Request $request): Response
+    {
+        return Response::json(self::folderStatus((string) $request->query('path', '')));
+    }
+
+    /** @return array{state: string, message: string} state: ok | missing | invalid | empty */
+    public static function folderStatus(string $value): array
+    {
+        $value = rtrim(str_replace('\\', '/', trim($value)), '/');
+        return match (true) {
+            $value === '' => ['state' => 'empty', 'message' => ''],
+            !Validator::absolutePath($value) || !Validator::nginxSafePath($value)
+                => ['state' => 'invalid', 'message' => 'Enter a full folder path, e.g. D:/projects'],
+            !is_dir($value) => ['state' => 'missing', 'message' => 'Folder not found'],
+            default => ['state' => 'ok', 'message' => 'Folder found'],
+        };
+    }
+
+    /** Is $folder one of the entries of a PATH value? (slashes, case and a trailing separator ignored) */
+    public static function folderOnPath(string $folder, string $path, string $separator = PATH_SEPARATOR): bool
+    {
+        $norm = static fn(string $p): string => strtolower(rtrim(str_replace('\\', '/', trim($p, " \t\"")), '/'));
+        $want = $norm($folder);
+        if ($want === '') {
+            return false;
+        }
+        foreach (explode($separator, $path) as $entry) {
+            if ($norm($entry) === $want) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Time zones grouped by region (the part before the first "/"); zones without a region
+     * (UTC, ...) go to "Other", last. @param list<string> $zones @return array<string, list<string>>
+     */
+    public static function zoneGroups(array $zones): array
+    {
+        $groups = [];
+        $other = [];
+        foreach ($zones as $z) {
+            $pos = strpos($z, '/');
+            if ($pos === false) {
+                $other[] = $z;
+            } else {
+                $groups[substr($z, 0, $pos)][] = $z;
+            }
+        }
+        if ($other) {
+            $groups['Other'] = $other;
+        }
+        return $groups;
+    }
+
+    /**
+     * The PATH a NEW terminal gets: on Windows the user + machine values from the registry (the
+     * manager's own process may have started before the user changed PATH); elsewhere $PATH.
+     */
+    private function terminalPath(): string
+    {
+        if (!\NginxManager\Support\Platform::isWindows()) {
+            return (string) getenv('PATH');
+        }
+        $out = '';
+        foreach (['HKCU\\Environment', 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment'] as $key) {
+            $r = $this->app->shell()->run(['reg', 'query', $key, '/v', 'Path'], Paths::base(), 5);
+            if ($r->ok() && preg_match('/^\s*Path\s+REG_(?:EXPAND_)?SZ\s+(.*)$/mi', $r->output, $m)) {
+                $out .= ';' . trim($m[1]);
+            }
+        }
+        return $out !== '' ? $out : (string) getenv('PATH');
+    }
+
+    /** What an export would contain right now (shown next to the Export button). @return array<string, int> */
+    private function exportCounts(): array
+    {
+        $certs = 0;
+        foreach (glob(Paths::in('ssl') . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
+            $certs++;
+        }
+        return [
+            'sites'        => count($this->app->sites()->all()),
+            'certificates' => $certs,
+            'PHP versions' => count($this->app->phpVersions()->installed()),
+        ];
     }
 
     /**
