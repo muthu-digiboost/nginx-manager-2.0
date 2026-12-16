@@ -190,7 +190,7 @@ $exists = static fn(string $p): bool => $p !== '' && is_dir($p);
                     <h3 class="backup-head">Import</h3>
                     <p class="description">Loads a backup file and makes this computer match it. nginx is tested first, so a bad file changes nothing.</p>
                     <label class="muted small" for="import_projects_dir" style="display: block; margin-bottom: 4px">Main projects folder on this computer <span class="muted">(optional)</span></label>
-                    <input type="text" id="import_projects_dir" name="import_projects_dir" placeholder="e.g. <?= e($folders[0]['path'] ?: 'D:/projects') ?> - empty keeps the backup's" form="nm-import-form" style="max-width: 320px; margin-bottom: 10px">
+                    <input type="text" id="import_projects_dir" name="import_projects_dir" placeholder="e.g. <?= e(($folders[0]['path'] ?? '') ?: 'D:/projects') ?> - empty keeps the backup's" form="nm-import-form" style="max-width: 320px; margin-bottom: 10px">
                     <div class="row" style="flex-wrap: nowrap; gap: 8px">
                         <input type="file" name="bundle" accept="application/json,.json" form="nm-import-form" aria-label="Backup file" required>
                         <button type="submit" class="btn btn-danger" form="nm-import-form">Import &amp; replace</button>

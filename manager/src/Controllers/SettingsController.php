@@ -238,6 +238,10 @@ final class SettingsController
 
         try {
             $siteFiles = Transfer::siteFiles($bundle);
+            // Keep the default-site flag on exactly the backup's default site (and nowhere else),
+            // so an import can never leave two default servers - nginx refuses that.
+            $defaultSite = $bundle['settings']['defaultSite'] ?? null;
+            $siteFiles = Transfer::normalizeDefault($siteFiles, is_string($defaultSite) ? $defaultSite : null);
             Transfer::writeSslFiles($bundle['ssl'] ?? []);
             if (is_array($bundle['settings'] ?? null)) {
                 JsonStore::write($settingsFile, $bundle['settings']);

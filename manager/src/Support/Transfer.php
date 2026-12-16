@@ -36,7 +36,9 @@ declare(strict_types=1);
 
 namespace NginxManager\Support;
 
+use NginxManager\Nginx\SiteConfigEditor;
 use NginxManager\Nginx\SiteRepository;
+use NginxManager\Nginx\UnsupportedConfigException;
 use RuntimeException;
 
 final class Transfer
@@ -100,13 +102,16 @@ final class Transfer
 
     /**
      * The conf/sites files a bundle becomes: file name (with the right extension) => text.
-     * Invalid site ids are refused so nothing can write outside conf/sites.
+     * Invalid site ids are refused so nothing can write outside conf/sites. A site id can
+     * appear only ONCE on disk (either enabled or disabled, never both), so a bundle that
+     * lists the same id more than once collapses to a single file - the last entry wins -
+     * instead of writing a duplicate enabled + disabled pair for one site.
      *
      * @return array<string, string>
      */
     public static function siteFiles(array $bundle): array
     {
-        $files = [];
+        $byId = [];
         foreach ($bundle['sites'] ?? [] as $site) {
             $id = (string) ($site['id'] ?? '');
             if (!Validator::siteId($id)) {
@@ -116,10 +121,39 @@ final class Transfer
             if (trim($content) === '') {
                 continue;
             }
-            $enabled = (bool) ($site['enabled'] ?? true);
-            $files[$id . ($enabled ? '.conf' : '.conf.disabled')] = str_replace("\r\n", "\n", $content);
+            $byId[$id] = [
+                'enabled' => (bool) ($site['enabled'] ?? true),
+                'content' => str_replace("\r\n", "\n", $content),
+            ];
+        }
+        $files = [];
+        foreach ($byId as $id => $s) {
+            $files[$id . ($s['enabled'] ? '.conf' : '.conf.disabled')] = $s['content'];
         }
         return $files;
+    }
+
+    /**
+     * Makes sure the "default site" flag is on exactly ONE of the files (the backup's default
+     * site), stripped from all the others - so an imported bundle can never leave two
+     * default servers on a port, which nginx refuses. $defaultId is settings.defaultSite.
+     *
+     * @param array<string, string> $siteFiles  file name => text (from siteFiles())
+     * @return array<string, string>
+     */
+    public static function normalizeDefault(array $siteFiles, ?string $defaultId): array
+    {
+        $out = [];
+        foreach ($siteFiles as $name => $content) {
+            $id = preg_match('/^(.+)\.conf(\.disabled)?$/', $name, $m) ? $m[1] : null;
+            $on = $defaultId !== null && $defaultId !== '' && $id === $defaultId;
+            try {
+                $out[$name] = SiteConfigEditor::setDefaultServer($content, $on);
+            } catch (UnsupportedConfigException) {
+                $out[$name] = $content;   // default site has no listen line - leave it, don't fail the import
+            }
+        }
+        return $out;
     }
 
     /** Writes the certificate files from a bundle back under ssl/. @return int files written */

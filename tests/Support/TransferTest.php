@@ -22,6 +22,7 @@
 
 declare(strict_types=1);
 
+use NginxManager\Nginx\SiteConfigEditor;
 use NginxManager\Nginx\SiteRepository;
 use NginxManager\Support\Env;
 use NginxManager\Support\JsonStore;
@@ -97,6 +98,29 @@ test('parse rejects files this manager did not write', function () {
     assertThrows(RuntimeException::class, fn() => Transfer::parse('{"manifest":{"app":"other"}}'), 'not exported by');
     assertThrows(RuntimeException::class, fn() => Transfer::parse('{"manifest":{"app":"nginx-manager-2.0","format":999},"sites":[]}'), 'newer version');
     assertThrows(RuntimeException::class, fn() => Transfer::parse('{"manifest":{"app":"nginx-manager-2.0"}}'), 'no sites');
+});
+
+test('siteFiles writes one file per id even if the bundle lists it twice', function () {
+    $files = Transfer::siteFiles(['sites' => [
+        ['id' => 'dup.example.test', 'enabled' => true,  'content' => "server { listen 80; }\n"],
+        ['id' => 'dup.example.test', 'enabled' => false, 'content' => "server { listen 80; } # newer\n"],
+    ]]);
+    assertSame(['dup.example.test.conf.disabled'], array_keys($files));   // last entry wins, no .conf + .conf.disabled pair
+    assertContains('# newer', $files['dup.example.test.conf.disabled']);
+});
+
+test('normalizeDefault keeps the default flag on exactly one site', function () {
+    // Two files that BOTH already carry default_server (a tampered / merged bundle).
+    $a = SiteConfigEditor::setDefaultServer("server { listen 80; server_name a.test; root x; }\n", true);
+    $b = SiteConfigEditor::setDefaultServer("server { listen 80; server_name b.test; root y; }\n", true);
+    $out = Transfer::normalizeDefault(['a.test.conf' => $a, 'b.test.conf' => $b], 'b.test');
+
+    assertNotContains('default_server', $out['a.test.conf']);
+    assertContains('default_server', $out['b.test.conf']);
+    // no default at all when the backup had none
+    $none = Transfer::normalizeDefault(['a.test.conf' => $a, 'b.test.conf' => $b], null);
+    assertNotContains('default_server', $none['a.test.conf']);
+    assertNotContains('default_server', $none['b.test.conf']);
 });
 
 test('siteFiles refuses an id that would escape conf/sites', function () {
